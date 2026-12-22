@@ -90,7 +90,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);colo
 button.warnbtn{border:2px solid var(--acc);font-weight:700}
 </style></head><body>
 <header>
- <h1>Speech note builder <small style="font-size:14px">tablet version 2</small></h1>
+ <h1>Speech note builder <small style="font-size:14px">tablet version 3</small></h1>
  <p>Pick the client, enter today's trials, tap Copy for each PointCare field.</p>
  <div class="bar">
   <select id="who" aria-label="Client"></select>
@@ -540,7 +540,7 @@ const LBL=['remaining impairments','rehabilitation potential','next visit','focu
 const TB='\u0001';
 const para=t=>t.trim().replace(new RegExp('([.!?)]) +('+LBL.join('|')+'):','g'),'$1\u0001$2:').replace(/[ \t]*\n[ \t]*/g,'\n').replace(/\n+/g,'\n\n').replace(/\u0001/g,'\n');
 const tidy=t=>t.trim().replace(/\n(?:[ \t]*(?:--|\u2800)?[ \t]*\n)+/g,'\n\n');
-const clean=t=>tidy(t).replace(/\s+\./g,'.').replace(/\.\./g,'.').replace(/ {2,}/g,' ').toUpperCase();
+const clean=t=>tidy(t).replace(/:[ \t]*\n\s*/g,': ').replace(/\s+\./g,'.').replace(/\.\./g,'.').replace(/ {2,}/g,' ').toUpperCase();
 
 function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copied')}catch(e){toast('Select and copy the text')}a.remove()})}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),m.length>40?5000:1600)}
@@ -565,7 +565,7 @@ $('#savev').onclick=e=>{const c=C(),v=readVisit();if(!v.date){toast('Pick a date
 ['v_safe','v_nomd'].forEach(i=>$('#'+i).onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');gen()});
 $('#clearv').onclick=()=>{newVisit();gen()};
 $('#reword').onclick=()=>{roll++;gen()};
-$('#all').onclick=()=>guard(null,()=>copy(lastSecs.map(([h,t])=>h.toUpperCase()+':\n'+clean(t)).join('\n\n\n')));
+$('#all').onclick=()=>guard(null,()=>copy(lastSecs.map(([h,t])=>h.toUpperCase()+': '+clean(t)).join('\n\n\n')));
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-selected',x===b));gen()});
 $('#form').addEventListener('input',e=>{if(e.target.closest('#prof,#orders'))readProfile();gen()});
 $('#v_date').addEventListener('change',()=>document.querySelectorAll('#v_data input').forEach(i=>i.dispatchEvent(new Event('input'))));
@@ -574,7 +574,7 @@ $('#bk').onclick=()=>copy(JSON.stringify(store));
 async function dl(name,text){try{const d=window.claude?.use?await claude.use('downloads'):null;if(d){await d.save({filename:name,data:text});toast('Saved '+name);return true}}catch(e){if(e&&e.code==='declined')return false;if(e&&e.code&&!['unavailable','not_granted','capability_disabled','capability_removed'].includes(e.code)){toast('Could not save the file. Use Copy instead.');return}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Saved '+name);return true}catch(e){toast('Could not save the file. Use Copy instead.');return false}}
 const stamp=()=>today();
-const asText=(head,secs)=>head+'\n\n'+secs.map(([h,t])=>h.toUpperCase()+':\n'+clean(t)).join('\n\n\n');
+const asText=(head,secs)=>head+'\n\n'+secs.map(([h,t])=>h.toUpperCase()+': '+clean(t)).join('\n\n\n');
 $('#dlb').onclick=async()=>{if(await dl(`note-builder-backup-${stamp()}.json`,JSON.stringify(store)))markBackup()};
 $('#rf').onclick=()=>$('#rfile').click();
 function restore(s){if(!s||!s.clients)throw 0;Object.keys(store.clients).filter(id=>!s.clients[id]).forEach(drop);store=s;norm();Object.values(store.clients).forEach(save);cid=null;renderAll()}
