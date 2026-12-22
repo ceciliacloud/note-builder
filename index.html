@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speech Note Builder (device copy)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical work tool in plain words
+   IDEA: the therapist's clipboard: client card, today's visit, notes ready to paste into PointCare
+   PICTURE: the live note pane, each PointCare field with its own Copy button
+   COLOUR and TYPE: white ground, PointCare navy #0f2d5c, orange #e8742a accent; Atkinson Hyperlegible
+   LAYOUT: client bar on top; form left, notes right above 960px; stacked below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1622);--ink:light-dark(#14202e,#e6edf5);--mut:light-dark(#5b6878,#9aa8b8);--navy:light-dark(#0f2d5c,#9fc0ff);--band:light-dark(#0f2d5c,#0a1f40);--card:light-dark(#f3f6fa,#162232);--line:light-dark(#d6dde6,#2a3a4e);--acc:#e8742a;--chip:light-dark(#fff,#1b2a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:18px max(4vw,16px)}
+h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1}
+header p{margin:4px 0 0;color:#c9d6ea;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+textarea{min-height:70px;resize:vertical}
+.bar select{width:auto;min-width:200px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.ghost{background:transparent;color:#fff;border-color:#5876a6}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pill{font-size:13px;color:#c9d6ea}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding:20px max(4vw,16px) 48px;max-width:1400px;margin:auto}
+@media(min-width:960px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}#out{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto}}
+h2{font-size:20px;margin:0 0 10px;color:var(--navy)}
+h3{font-size:15px;margin:14px 0 6px}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:16px}
+summary{font-weight:700;cursor:pointer;color:var(--navy);min-height:32px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:block;font-size:14px;color:var(--mut)}
+label>input,label>select{margin-top:3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:38px;padding:6px 12px;border-radius:20px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+.prev{background:var(--card);border-radius:8px;padding:8px 12px;font-size:14px;color:var(--mut);margin:6px 0 10px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button[aria-selected=true]{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+.sec{background:var(--card);border-left:4px solid var(--acc);border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.sec .hd{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.sec .hd b{font-size:14px;color:var(--navy)}
+.sec .hd button{min-height:36px;padding:4px 12px;font-size:14px}
+.sec p{margin:6px 0 0;white-space:pre-wrap;font-size:14px;line-height:1.45}
+.sec .ed{display:block;width:100%;margin-top:6px;min-height:60px;resize:vertical;font:14px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;text-transform:uppercase;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;overflow:hidden}
+.sec .tags{font-size:12px;font-weight:700;color:var(--acc);margin-left:auto;margin-right:8px}
+.sec .btns{display:flex;gap:6px}
+.sec .blk{color:var(--acc);font-size:12px;font-weight:700;margin:4px 0 0}
+.note{font-size:13px;color:var(--mut);margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}td.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+#histbox{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+#histbox thead th{position:sticky;top:0;background:var(--bg);z-index:1;box-shadow:0 1px 0 var(--line)}
+.tg{margin-bottom:6px}.tg b{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
+.data{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.data small{display:block;color:var(--acc);font-weight:700;min-height:18px}
+.auto{display:block;font-size:12px;color:var(--acc);font-weight:700;min-height:16px;margin-top:2px}
+.warn{color:var(--acc);font-size:13px}
+button.act{background:light-dark(#fff4ec,#2a1d12);border:2px solid var(--acc);color:light-dark(#a84a12,#ffb27f);font-weight:700}
+button.act:hover{background:var(--acc);color:#fff}
+.key{font-weight:700;color:var(--navy);font-size:15px}
+.key select{border:2px solid var(--acc);font-weight:700;color:var(--navy);background:light-dark(#fff4ec,#2a1d12)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.g3{grid-template-columns:minmax(0,1fr)}.g3 .note{display:none}}
+.g3.dates input{text-align:center}
+input.calc{background:var(--card);font-weight:700;color:var(--navy);border-style:dashed;cursor:default}
+.sumx{font-weight:400;font-size:14px;color:var(--mut);margin-left:6px}
+#hist td:last-child{white-space:nowrap}#hist button{min-height:34px;padding:4px 10px;font-size:13px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);max-width:560px;width:92vw}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--navy);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+
+#alerts{z-index:60}@media(min-width:760px){#alerts{position:sticky;top:0}}
+.al{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px max(4vw,16px);font-size:18px;font-weight:700;line-height:1.3;color:#fff;border-bottom:4px solid rgba(0,0,0,.4)}
+.al.un{background:#b45309}.al.bk{background:#b42318}
+.al .alb{display:flex;flex-wrap:wrap;gap:8px}
+.al button{min-height:44px;font-size:16px;font-weight:700;background:#fff;color:#111;border:2px solid #fff;padding:6px 14px}
+#simbar>div{padding:12px 14px;border-radius:8px;margin-bottom:12px;color:#fff;font-size:16px;line-height:1.35;border:3px solid rgba(0,0,0,.35)}
+#simbar b{display:block;font-size:18px;margin-bottom:4px}#simbar .ln{display:block;margin-top:2px}
+#simbar .hot{background:#b42318}#simbar .same{background:#b45309}
+.sec[data-sim]{border-left-color:#b42318;border-left-width:8px}
+#wdlg{border:5px solid #b42318;max-width:600px}
+#wdlg h2{background:#b42318;color:#fff;margin:-16px -16px 12px;padding:14px 16px;font-size:22px}
+#wdlg p{font-size:17px;font-weight:700;margin:10px 0}
+#wdlg::backdrop{background:rgba(0,0,0,.65)}
+button.warnbtn{border:2px solid var(--acc);font-weight:700}
+</style></head><body>
+<header>
+ <h1>Speech note builder <small style="font-size:14px">version 8</small></h1>
+ <p>Pick the client, enter today's trials, tap Copy for each PointCare field.</p>
+ <div class="bar">
+  <select id="who" aria-label="Client"></select>
+  <button class="ghost" id="newc">New client</button>
+  <button class="ghost" id="delc">Delete client</button>
+  <span class="pill" id="st">Saved on this device</span>
+ </div>
+</header>
+<div id="alerts" role="alert" aria-live="polite"></div>
+<main>
+<section id="form">
+ <details id="prof"><summary>Client card (fill once)</summary>
+  <p class="note">Use initials or a code only. No names, birthdates or addresses.</p>
+  <div class="g">
+   <label>Client code<input id="p_code" placeholder="e.g. JR-10"></label>
+   <label>Name in notes<input id="p_name" placeholder="first name"></label>
+   <label>Pronouns<select id="p_pro"><option value="">patient (no name)</option><option value="he">he/him</option><option value="she">she/her</option><option value="they">they/them</option></select></label>
+   <label>Age<input id="p_age" inputmode="numeric"></label>
+   <label>Caregiver<input id="p_cg" placeholder="mother, grandmother…"></label>
+   <label>Home language<input id="p_lang" placeholder="English / Spanish"></label>
+  </div>
+  <h3>How the child communicates</h3><div class="chips" id="p_modes"></div>
+  <h3>Activities you use</h3><div class="chips" id="p_routines"></div>
+  <div class="g" style="margin-top:10px">
+   <label>Favorite activities (used in notes)<input id="p_int" placeholder="animal book reading, UNO, puzzles"></label>
+   <label>Other diagnoses<input id="p_dx" placeholder="none"></label>
+  </div>
+  <label style="margin-top:10px">Homebound criterion 1 (leave blank for the default wording)<input id="p_hb1" placeholder="patient requires continuous supervision and hands-on assistance of 1 adult to leave the home safely"></label>
+  <h3>Targets (pick 2–4)</h3><div id="p_targets"></div>
+  <h3>At evaluation (trials, such as 2/10)</h3><div class="data" id="p_base"></div>
+  <div class="g" style="margin-top:10px">
+   <label>Communicative acts in 15 min<input id="p_bacts" inputmode="numeric"></label>
+   <label>Cue level<select id="p_bcue"></select></label>
+  </div>
+  <label style="margin-top:10px">Probe sets (repeat the same ones at reassessment)<input id="p_probes" placeholder="10 directions: sit down, give me… / 10 pictures: cup, ball…"></label>
+  <h3>Evaluation details</h3>
+  <div class="g">
+   <label>Triggering event date (blank = certification start)<input id="p_tdate" type="date"></label>
+   <label>Triggering event<select id="p_tevent"><option value="">Diagnosis and start of care (default)</option><option value="new">Recent diagnosis</option><option value="rec">Recertification</option><option value="reg">Caregiver-reported regression</option><option value="dev">New communication device</option><option value="sch">School speech services ended</option><option value="beh">Increased frustration behaviors</option></select></label>
+  </div>
+  <label style="margin-top:10px">Or describe the triggering event<input id="p_tevx" placeholder="optional, replaces the choice above"></label>
+  <label style="margin-top:10px">Prior level of function (optional)<input id="p_plof" placeholder="leave blank to auto-fill from caregiver report wording"></label>
+  <div class="row"><button class="pri" id="savep">Save client card</button><button class="warnbtn" id="revp">Revert unsaved changes</button></div>
+ </details>
+
+ <details id="orders"><summary>Orders and goal dates<span class="sumx" id="ordsum"></span></summary>
+  <p class="note">Update at each recertification or order change.</p>
+  <div class="g3">
+   <label>Visits per week<input id="p_pw" inputmode="numeric"></label>
+   <label>Number of weeks<input id="p_wk" inputmode="numeric"></label>
+   <label>Evaluation date (PDST06)<input id="p_ev" type="date"></label>
+  </div>
+  <h3>Certification period</h3>
+  <div class="g3 dates">
+   <label>Certification start<input id="p_cs" type="date"><small class="auto" id="a_cs"></small></label>
+   <label>Recert date (PDST33)<input id="p_rd" type="date"><small class="auto" id="a_rd"></small></label>
+   <label>Certification end<input id="p_ce" type="date"><small class="auto" id="a_ce"></small></label>
+  </div>
+  <h3>Goal dates</h3>
+  <div class="g3 dates">
+   <p class="note" style="margin:0;align-self:center">Set automatically from the certification period.</p>
+   <label>Short-term goal<input id="o_stg" class="calc" readonly tabindex="-1"><small class="auto">Same as recert date</small></label>
+   <label>Long-term goal<input id="o_ltg" class="calc" readonly tabindex="-1"><small class="auto">Same as certification end</small></label>
+  </div>
+  <div class="row"><button class="pri" id="saveo">Save orders</button><button class="warnbtn" id="revo">Revert unsaved changes</button></div>
+ </details>
+
+ <h2>Today's visit</h2>
+ <div class="prev" id="prevbox"></div>
+ <div class="g">
+  <label>Visit date<input id="v_date" type="date"></label>
+  <label>Mood<select id="v_mood"><option>alert</option><option>calm</option><option>tired</option><option>irritable</option></select></label>
+  <label>Participation<select id="v_part"><option>good</option><option>fair</option><option>poor</option></select></label>
+  <label>Cue level today<select id="v_cue"></select></label>
+  <label class="key">Visit type (narrative)<select id="v_ntype"><option value="auto">Automatic</option><option value="fu">Follow-up</option><option value="eval">Evaluation</option><option value="re">Reassessment</option></select></label>
+ </div>
+ <p class="note">Type trials out of any number (3/5, 4/7, 6/10) or a percent (40). Leave a target blank if you didn't work on it.</p>
+ <div class="data" id="v_data"></div>
+ <p class="warn" id="dupe"></p>
+ <h3>Activities</h3><div class="chips" id="v_acts"></div>
+ <h3>Strategies used</h3><div class="chips" id="v_strats"></div>
+ <h3>Cues given</h3><div class="chips" id="v_cues"></div>
+ <div class="g" style="margin-top:10px">
+  <label>Behavior<select id="v_beh"><option value="none">Engaged throughout</option><option value="brief">Brief inattention, easily redirected</option><option value="breaks">Needed sensory/movement breaks</option><option value="upset">Upset at transitions</option><option value="fct">Protest behaviors; taught "break" request</option></select></label>
+  <label>Who was there<select id="v_cg"><option value="cg">Caregiver</option><option value="hha">Home health aide only</option><option value="none">No adult in session</option></select></label>
+  <label>Caregiver practice<select id="v_demo"><option value="cues">Did it with 1-2 cues</option><option value="ind">Did it on their own</option><option value="max">Needed a lot of coaching</option><option value="verbal">Said they understood</option></select></label>
+ </div>
+ <h3>Caregiver taught</h3><div class="chips" id="v_teach"></div>
+ <details style="margin-top:12px"><summary>Reassessment, narrative and situational extras</summary>
+  <div class="g">
+   <label>Missed visits<input id="v_missed" inputmode="numeric" placeholder="0"></label>
+   <label>Missed because<input id="v_missedwhy" placeholder="caregiver refusal"></label>
+   <label>Physician name<input id="v_md" placeholder="optional"></label>
+   <label>Rehabilitation potential<select id="v_rehab"><option value="">Automatic</option><option>good</option><option>fair to good</option><option>fair</option><option>poor</option></select></label>
+  </div>
+  <div class="chips" style="margin-top:10px"><button type="button" id="v_safe" aria-pressed="true">Safety statement in narrative</button><button type="button" id="v_nomd" aria-pressed="true">Could not reach physician</button></div>
+ </details>
+ <div class="g" style="margin-top:10px">
+  <label>Next visit focus (optional)<input id="v_next" placeholder="leave blank to auto-fill"></label>
+  <label>Anything else (optional)<input id="v_note" placeholder="e.g. used new symbol for 'break'"></label>
+ </div>
+ <div class="row"><button class="pri" id="savev">Save visit</button><button id="clearv">Start new visit</button></div>
+
+ <h2 style="margin-top:28px">History</h2>
+ <div class="scroll" id="histbox"><table><thead id="hhead"></thead><tbody id="hist"></tbody></table></div>
+ <h3>Backup</h3>
+ <p class="note">Download a backup file at the end of each day or week. Keep it in a private folder on your laptop.</p>
+ <div class="row"><button class="pri" id="dlb">Download backup file</button><button id="rf">Restore from file</button><input type="file" id="rfile" accept=".json,.txt" hidden></div>
+ <div class="row"><button id="bk">Copy backup text</button><button id="rs">Paste backup text</button></div>
+</section>
+
+<section id="out">
+ <div class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-t="f">Follow-up (PDST11)</button>
+  <button role="tab" aria-selected="false" data-t="e">Evaluation (PDST06)</button>
+  <button role="tab" aria-selected="false" data-t="r">Reassessment (PDST33)</button>
+  <button role="tab" aria-selected="false" data-t="n">Narrative</button>
+  <button role="tab" aria-selected="false" data-t="g">Goals</button>
+  <button role="tab" aria-selected="false" data-t="s">Situational</button>
+ </div>
+ <div class="row acts" style="margin:0 0 14px;padding-top:12px;border-top:1px solid var(--line)"><button class="act" id="reword">Reword</button><button class="act" id="all">Copy all</button><button class="act" id="dln">Download Today's Notes</button></div>
+ <div id="simbar" role="alert"></div>
+ <div id="notes"></div>
+</section>
+</main>
+<dialog id="dlg"><h2>Restore backup</h2><p class="note">Paste the backup text. This replaces the clients on this page.</p><textarea id="rstxt" rows="8"></textarea><div class="row"><button class="pri" id="rsok">Restore</button><button id="rsno">Cancel</button></div></dialog>
+<dialog id="wdlg"><h2 id="wtitle"></h2><div id="wbody"></div><div class="row" id="wbtns"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const DEV='single symbols on communication device';
+const VERB='full sentences';
+const CUR='curriculum-based language activity';
+const MN=m=>m===DEV?'a communication device':m===VERB?'full sentences':m==='picture exchange board'?'a picture exchange board':m;
+const NEEDA=['turn-taking game','tabletop task','daily living task','grade-level reading passage',CUR];
+const AT=a=>NEEDA.includes(a)?'a '+a:a;
+const MODES=[VERB,'short phrases','single words',DEV,'gestures','picture exchange board'];
+const ROUT=['shared reading','grade-level reading passage','turn-taking game','tabletop task','picture sequencing','structured play',CUR,'conversation','daily living task'];
+const STRATS=['aided language modeling on the device','verbal modeling and expansion','expectant time delay','most-to-least prompting','choice making','visual schedule','first-then board','visual supports','dialogic shared reading','story map or graphic organizer','sentence starters','functional communication training','core vocabulary instruction'];
+const CUES=['hand-over-hand','partial physical','model','gestural','visual','verbal','expectant pause'];
+const TEACH=['aided language modeling on the device','waiting 5 seconds for a response','responding to all communication attempts','offering 2 choices','asking questions during reading','using a story map for retelling','using the visual schedule','keeping the device available all day','short 1-step directions with a gesture or picture'];
+const LV=['maximum','maximum to moderate','moderate','minimum to moderate','minimum','independent'];
+const OLD={max:'maximum',mod:'moderate','mod-min':'minimum to moderate',min:'minimum'};
+const cue=x=>OLD[x]||x||'maximum';
+const TG={
+ dir:{g:'Receptive',t:'1-step directions',p:'followed 1-step directions',goal:'follow 1-step directions during structured tasks',imp:'reduced comprehension of 1-step directions',up:'2-step related directions'},
+ dir2:{g:'Receptive',t:'2-step directions',p:'followed 2-step related directions',goal:'follow 2-step related directions',imp:'difficulty following 2-step directions',up:'2-step unrelated directions'},
+ lab:{g:'Receptive',t:'Picture identification',p:'identified familiar pictures from a field of 2',goal:'identify familiar pictures from a field of 2',imp:'inconsistent picture identification',up:'identifying pictures from a field of 3'},
+ con:{g:'Receptive',t:'Basic concepts',p:'followed directions with basic concepts (big/little, in/on)',goal:'follow directions with basic concepts (big/little, in/on, under)',imp:'limited understanding of basic concepts',up:'new concepts'},
+ yn:{g:'Receptive',t:'Yes/no questions',p:'answered yes/no questions about preferred items{dev}',goal:'answer yes/no questions about preferred items{dev}',imp:'inconsistent yes/no responses',up:'yes/no questions about pictures'},
+ wh:{g:'Receptive',t:'WH questions',p:'answered WH questions (who, what, where, when, why) about a story or event',goal:'answer WH questions (who, what, where, when, why) about a short story or event, with picture choices as needed',imp:'difficulty answering WH questions',up:'answering without picture support'},
+ cat:{g:'Receptive',t:'Categories',p:'sorted pictures into 2 categories',goal:'sort familiar pictures into 2 categories',imp:'limited categorization',up:'sorting into 3 categories'},
+ seq:{g:'Receptive',t:'Sequencing',p:'sequenced 3 pictures of a familiar routine',goal:'sequence 3 pictures of a familiar routine',imp:'difficulty sequencing events',up:'sequencing 4 pictures'},
+ req:{g:'Expressive',t:'Requesting',p:'requested preferred items {mode}',goal:'request preferred items {mode}',imp:'limited spontaneous requesting',up:'requesting with 2-symbol or 2-word combinations'},
+ core:{g:'Expressive',t:'Core words',p:'used core words (more, help, done){dev}',goal:'use core words (more, help, done){dev}',imp:'limited use of core words',up:'additional core words (go, stop, want)'},
+ prot:{g:'Expressive',t:'Protesting',p:'protested using "stop" or "no"{dev} instead of behaviors',goal:'protest using "stop" or "no"{dev} instead of behaviors',imp:'relies on behaviors to protest',up:'requesting a break'},
+ comb:{g:'Expressive',t:'2-symbol/word combinations',p:'combined 2 symbols or words',goal:'combine 2 symbols or words (such as "want cookie")',imp:'limited combining of words or symbols',up:'3-symbol or 3-word sentences'},
+ sent:{g:'Expressive',t:'3-word sentences',p:'used 3-word sentences{dev}',goal:'use 3-word sentences{dev} to request and comment',imp:'reduced sentence length',up:'4-word sentences'},
+ labx:{g:'Expressive',t:'Labeling',p:'labeled familiar pictures and actions{dev}',goal:'label familiar pictures and actions{dev}',imp:'limited expressive vocabulary',up:'describing with 2 attributes'},
+ com:{g:'Expressive',t:'Commenting',p:'commented during shared reading{dev}',goal:'comment during shared reading{dev}',imp:'rarely comments',up:'commenting across routines'},
+ feel:{g:'Expressive',t:'Feelings',p:'expressed feelings when asked{dev}',goal:'express feelings (happy, sad, mad, tired){dev} when asked',imp:'limited ability to express feelings',up:'expressing feelings without a prompt'},
+ ret:{g:'Expressive',t:'Retelling',p:'retold 2 events using picture supports',goal:'retell 2 events from a short story using picture supports',imp:'difficulty retelling events',up:'retelling 3 events'},
+ dir3:{g:'Receptive',t:'Multi-step directions',p:'followed 3-step directions',goal:'follow 3-step directions during academic and daily tasks',imp:'difficulty following multi-step directions',up:'directions with embedded concepts'},
+ comp:{g:'Language and literacy',t:'Reading comprehension',p:'answered who/what/where/when questions about a short passage',goal:'answer who/what/where/when questions about a short grade-level passage',imp:'reduced reading comprehension',up:'answering questions about longer passages'},
+ inf:{g:'Language and literacy',t:'Inferencing',p:'made simple inferences from a story or picture',goal:'make simple inferences from a short story or picture',imp:'difficulty making inferences',up:'inferences without picture support'},
+ vocab:{g:'Language and literacy',t:'Vocabulary',p:'defined or described target vocabulary words',goal:'define or describe target vocabulary words using category, function, and features',imp:'limited vocabulary knowledge',up:'using new vocabulary in sentences'},
+ summ:{g:'Language and literacy',t:'Retell/summarize',p:'retold a short story in complete sentences with beginning, middle, and end',goal:'retell a short story in complete sentences with beginning, middle, and end',imp:'difficulty retelling and summarizing',up:'summarizing main idea and details'},
+ sentf:{g:'Language and literacy',t:'Sentence formulation',p:'formulated complete, grammatically correct sentences',goal:'formulate complete, grammatically correct sentences using target words',imp:'difficulty formulating complete sentences',up:'compound sentences using "and," "but," "because"'},
+ expl:{g:'Language and literacy',t:'Explaining steps',p:'explained the steps of a familiar task in order',goal:'explain the steps of a familiar task in order using sequence words',imp:'difficulty explaining tasks in sequence',up:'explaining with more detail'},
+ fig:{g:'Language and literacy',t:'Figurative language',p:'explained common idioms and figurative expressions',goal:'explain the meaning of common idioms and figurative expressions',imp:'literal interpretation of figurative language',up:'using figurative language in context'},
+ persp:{g:'Social and safety',t:'Feelings and perspective',p:'identified character or real-life feelings and reasons',goal:'identify how a character or person feels and why',imp:'difficulty identifying feelings and motivations',up:'predicting how others may feel'},
+ conv:{g:'Social and safety',t:'Conversation skills',p:'maintained a topic for 3 turns and asked a follow-up question',goal:'maintain a topic for 3 turns and ask a follow-up question',imp:'difficulty maintaining conversation',up:'5 turns with a peer or family member'},
+ prob:{g:'Social and safety',t:'Problem solving',p:'stated a reasonable solution to an everyday problem',goal:'state a reasonable solution to an everyday problem scenario',imp:'difficulty with verbal problem solving',up:'explaining why a solution works'},
+ turn:{g:'Social and safety',t:'Turn-taking',p:'took 3 consecutive turns during a structured game',goal:'take 3 consecutive turns during a structured game',imp:'limited turn-taking',up:'5 consecutive turns'},
+ init:{g:'Social and safety',t:'Initiating',p:'initiated communication',goal:'initiate communication (comment, question, or showing an object)',imp:'rarely initiates communication',up:'initiating with family members'},
+ name:{g:'Social and safety',t:'Response to name',p:'responded to name',goal:'respond to name by looking or turning toward the speaker',imp:'inconsistent response to name',up:'responding to name from another room'},
+ stop:{g:'Social and safety',t:'Safety directions',p:'stopped and waited when told "stop"',goal:'stop and wait when told "stop" paired with a gesture or visual',imp:'inconsistent response to safety directions',up:'responding to "stop" without a gesture'},
+ trans:{g:'Social and safety',t:'Transitions',p:'transitioned between activities using the visual schedule',goal:'transition between activities using a visual schedule or first-then board',imp:'difficulty with transitions',up:'transitioning with fewer visuals'}};
+const DEF=['dir','lab','req'];
+const IMPX={prot:'use of behaviors to protest',init:'initiating communication',com:'commenting'};
+const impN=k=>IMPX[k]||TG[k].imp.replace(/^difficulty with /,'').replace(/^(reduced|limited|inconsistent|difficulty|relies on) /,'');
+const isD=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''))&&!isNaN(new Date(s+'T12:00:00'));
+const okD=s=>isD(s)?s:'';
+const addD=(iso,n)=>{if(!isD(iso))return'';const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const dayDiff=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+function gd(c,v){const ref=okD(v&&v.date)||today();let cs=okD(c.cs)||okD(c.ev)||ref;let ce=okD(c.ce)||addD(cs,59);if(ce<cs)ce=addD(cs,59);let n=0;
+ while(ce<ref&&n<60){cs=addD(ce,1);ce=addD(cs,59);n++}
+  const auto=addD(cs,30),rd=okD(c.rd);const stg=!n&&rd&&rd>=cs&&rd<=ce?rd:auto;
+  return{cs,ce,rolled:n>0,stg,autoStg:auto,ltg:ce}}
+function autoPrev(){const c=C();if(!c)return;const g=gd(c,{date:$('#v_date').value});const hint=(f,val)=>{const own=okD(c[f]);$('#a_'+f).textContent=!own?'Automatic: '+fmt(val):own!==val?'Date has passed. Using '+fmt(val):''};hint('ce',g.ce);const F=d=>{const[y,m,dd]=d.split('-');return m+'/'+dd+'/'+y};$('#a_cs').textContent=g.rolled?'Current period starts '+fmt(g.cs):'';const rd=okD(c.rd);$('#a_rd').textContent=!rd?'Automatic (start + 30 days): '+fmt(g.autoStg):rd!==g.stg?'Outside current period. Using '+fmt(g.stg):rd!==g.autoStg?'Edited. Automatic would be '+fmt(g.autoStg)+' (clear to use it)':'Same as automatic (start + 30 days)';$('#o_stg').value=F(g.stg);$('#o_ltg').value=F(g.ltg);$('#ordsum').textContent=`· ${c.pw&&c.wk?c.pw+'x/week for '+c.wk+' weeks':'not set'} · ${g.rolled?'current ':''}cert ${fmt(g.cs)} to ${fmt(g.ce)}`}
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const fmt=d=>{if(!isD(d))return'__/__';const[y,m,dd]=d.split('-');return `${+m}/${+dd}/${y.slice(2)}`};
+const list=a=>{a=a.filter(Boolean);return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]};
+const slist=a=>{a=a.filter(Boolean);return a.length<2?(a[0]||''):a.slice(0,-1).join('; ')+'; and '+a[a.length-1]};
+const inT=p=>p.txt.includes('/')?p.txt:p.txt+' of trials';
+const UNITS=['trials','opportunities','attempts','questions','turns',''];
+const pv=s=>{s=String(s??'').trim();if(!s)return null;const m=s.match(/^(\d+)\s*\/\s*(\d+)\s*([a-z ]*)$/i);if(m){if(!+m[2]||+m[1]>+m[2])return null;const p=Math.round(m[1]/m[2]*100);const u=m[3].trim().toLowerCase();return{pct:p,txt:`${m[1]}/${m[2]} (${p}%)${u?' '+u:''}`}}const n=parseFloat(s);return isNaN(n)||n<0||n>100?null:{pct:Math.round(n),txt:Math.round(n)+'%'}};
+let store={clients:{}},cid=null,tab='f',roll=0,db=null,uid=null,online=false,chain=Promise.resolve(),lastSecs=[],edits={};
+
+function sample(){return{id:'c'+Date.now(),sample:true,code:'Sample JR',age:'10',cg:'mother',lang:'English',modes:[DEV,'gestures'],routines:['shared reading','turn-taking game','tabletop task',CUR],int:'animal books, UNO',dx:'',probes:'',targets:['dir','core','req'],pw:'2',wk:'8',ev:'2026-10-06',cs:'2026-09-30',ce:'2026-11-28',stg:'2026-11-06',ltg:'2026-11-28',bdir:'2/10',bcore:'1/10',breq:'1/10',bacts:'6',bcue:'maximum',visits:[
+ {date:'2026-11-17',mood:'alert',part:'good',cue:'maximum to moderate',dir:'4/10',core:'3/10',req:'3/10',acts:['shared reading','UNO'],strats:['aided language modeling on the device','expectant time delay','first-then board'],cues:['hand-over-hand','gestural'],beh:'brief',cg:'cg',demo:'cues',teach:['aided language modeling on the device','waiting 5 seconds for a response'],next:'',note:'',missed:'',missedwhy:'',md:''}]}}
+
+function chips(id,opts,sel,lab=o=>o){const el=$('#'+id);el.innerHTML='';opts.forEach(o=>{const b=document.createElement('button');b.type='button';b.dataset.k=o;b.textContent=lab(o);b.setAttribute('aria-pressed',sel.includes(o));b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');if(id.startsWith('p_'))readProfile();gen()};el.appendChild(b)})}
+const got=id=>[...document.querySelectorAll('#'+id+' button[aria-pressed=true]')].map(b=>b.dataset.k);
+function targetChips(sel){const box=$('#p_targets');box.innerHTML='';['Receptive','Expressive','Language and literacy','Social and safety'].forEach(g=>{const w=document.createElement('div');w.className='tg';const h=document.createElement('b');h.textContent=g;const c=document.createElement('div');c.className='chips';c.id='tg_'+g.replace(/\W/g,'');w.append(h,c);box.appendChild(w);const ks=Object.keys(TG).filter(k=>TG[k].g===g);c.innerHTML='';ks.forEach(k=>{const b=document.createElement('button');b.type='button';b.dataset.k=k;b.textContent=TG[k].t;b.setAttribute('aria-pressed',sel.includes(k));b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');readProfile();dataInputs();gen()};c.appendChild(b)})})}
+const gotT=()=>[...document.querySelectorAll('#p_targets button[aria-pressed=true]')].map(b=>b.dataset.k);
+['p_bcue','v_cue'].forEach(i=>$('#'+i).innerHTML=LV.map(l=>`<option>${l}</option>`).join(''));
+
+const C=()=>store.clients[cid];
+const PF=['code','name','pro','age','cg','lang','int','dx','hb1','tdate','tevent','tevx','plof','probes','pw','wk','ev','cs','rd','ce','bacts','bcue'];
+const VF=['date','mood','part','cue','beh','cg','demo','next','note','missed','missedwhy','md','ntype','rehab'];
+const tg=c=>{const t=(c.targets&&c.targets.length?c.targets:DEF).filter(k=>TG[k]);return t.length?t:DEF};
+const acts=c=>[...(c.routines||[]),...(c.int||'').split(',').map(s=>s.trim()).filter(Boolean)];
+const actsT=c=>acts(c).map(AT);
+const aac=c=>(c.modes||[]).includes(DEV);
+const verb=c=>(c.modes||[]).includes(VERB);
+const tx=(c,s)=>s.replace('{dev}',aac(c)?' on the communication device':'').replace('{mode}',aac(c)?'using a single symbol on the communication device':(c.modes||[]).includes(VERB)?'using complete sentences':'using '+(list((c.modes||[]).filter(m=>m!==DEV).map(MN))||'single words'));
+function dataInputs(vals){const c=C();const vd=vals||{};const keep={};document.querySelectorAll('#v_data input').forEach(i=>keep[i.dataset.k]=i.value);
+ const keepU={};document.querySelectorAll('#v_data select').forEach(x=>keepU[x.dataset.k]=x.value);
+ const mk=(box,pre,src,srcU)=>{box.innerHTML='';tg(c).forEach(k=>{const l=document.createElement('label');l.textContent=TG[k].t;const raw=String(src(k)??'');const mm=raw.match(/^(\d+\s*\/\s*\d+)\s*([a-z ]*)$/i);const i=document.createElement('input');i.dataset.k=k;i.id=pre+k;i.inputMode='numeric';i.placeholder='__/__';i.value=mm?mm[1].replace(/\s/g,''):raw;const u=document.createElement('select');u.dataset.k=k;u.className='unit';u.setAttribute('aria-label',TG[k].t+' unit');u.style.marginTop='4px';u.innerHTML=UNITS.map(x=>`<option value="${x}">${x||'(no word)'}</option>`).join('');const su=(mm&&mm[2].trim().toLowerCase())||srcU(k);u.value=UNITS.includes(su)?su:'trials';const s=document.createElement('small');const upd=()=>{const p=pv(i.value);if(i.value&&!p){s.textContent='check this number';return}let t=p?p.pct+'%':'';if(pre==='vd_'){const pr=last(c,$('#v_date').value||'9999');const pvv=pr&&pv(pr[k]);if(pvv){const same=p&&p.pct===pvv.pct&&i.value.replace(/\s/g,'')===String(pr[k]).replace(/\s*[a-z ]+$/i,'').replace(/\s/g,'');t=!i.value?`last visit: ${pvv.txt}`:same?`${t} · same as last visit`:`${t} · changed from ${pvv.txt}`}}s.textContent=t};i.addEventListener('input',upd);upd();l.append(i,u,s);box.appendChild(l)})};
+ mk($('#p_base'),'pb_',k=>c['b'+k],k=>c['bu'+k]);mk($('#v_data'),'vd_',k=>vals?vd[k]:keep[k],k=>vals?vd['u_'+k]:keepU[k])}
+function loadProfile(){const c=C();if(!c)return;PF.forEach(f=>$('#p_'+f).value=f==='bcue'?cue(c[f]):(c[f]||''));chips('p_modes',MODES,c.modes||[]);chips('p_routines',ROUT,c.routines||[]);targetChips(tg(c));$('#prof').open=!c.code||!!c.sample;$('#orders').open=!c.pw||!c.wk||!c.cs;snapNow()}
+function readProfile(){const c=C();PF.forEach(f=>c[f]=$('#p_'+f).value.trim());c.modes=got('p_modes');c.routines=got('p_routines');const t=gotT();if(t.length)c.targets=t;document.querySelectorAll('#p_base input').forEach(i=>{const u=document.querySelector('#p_base select[data-k="'+i.dataset.k+'"]')?.value||'';c['bu'+i.dataset.k]=u;c['b'+i.dataset.k]=comb(i.value,u)})}
+const comb=(val,u)=>{val=val.trim();return /^\d+\s*\/\s*\d+$/.test(val)&&u?val.replace(/\s/g,'')+' '+u:val};
+function last(c,before){return [...c.visits].filter(v=>v.date<before).sort((a,b)=>a.date<b.date?1:-1)[0]}
+function fillVisit(v){const c=C();edits={...(v.edits||{})};VF.forEach(f=>$('#v_'+f).value=f==='cue'?cue(v[f]):(v[f]??''));if(!v.ntype)$('#v_ntype').value='auto';$('#v_safe').setAttribute('aria-pressed',v.safe!==false);$('#v_nomd').setAttribute('aria-pressed',v.nomd!==false);dataInputs(v);chips('v_acts',acts(c),v.acts||[]);chips('v_strats',STRATS,v.strats||[]);chips('v_cues',CUES,v.cues||[]);chips('v_teach',TEACH,v.teach||[]);vsnap=visitSig()}
+let autoDate='';
+function newVisit(){autoDate=today();const c=C(),p=last(c,'9999');fillVisit(p?{...p,edits:{},date:today(),next:'',note:'',missed:'',missedwhy:'',mood:'alert',part:'good',beh:'none'}:{date:today(),cue:cue(c.bcue),mood:'alert',part:'good',beh:'none',cg:'cg',demo:'cues'})}
+function readVisit(){const v={};VF.forEach(f=>v[f]=$('#v_'+f).value.trim());document.querySelectorAll('#v_data input').forEach(i=>{const u=document.querySelector('#v_data select[data-k="'+i.dataset.k+'"]')?.value||'';v['u_'+i.dataset.k]=u;v[i.dataset.k]=comb(i.value,u)});v.acts=got('v_acts');v.strats=got('v_strats');v.cues=got('v_cues');v.teach=got('v_teach');v.edits={...edits};v.safe=$('#v_safe').getAttribute('aria-pressed')==='true';v.nomd=$('#v_nomd').getAttribute('aria-pressed')==='true';return v}
+
+function rng(seed){let h=1779033703^seed.length;for(const ch of seed)h=Math.imul(h^ch.charCodeAt(0),3432918353),h=h<<13|h>>>19;return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+let R=Math.random;const pick=a=>a[Math.floor(R()*a.length)];
+const base=c=>{const o={cue:cue(c.bcue)};Object.keys(TG).forEach(k=>o[k]=c['b'+k]);return o};
+function parts(c,o,ref){return tg(c).filter(k=>pv(o[k])).map(k=>`${tx(c,TG[k].p)} in ${inT(pv(o[k]))}${ref&&pv(ref[k])?` (evaluation ${pv(ref[k]).pct}%)`:''}`)}
+function avg(c,o){const x=tg(c).map(k=>pv(o?.[k])).filter(Boolean);return x.length?x.reduce((s,a)=>s+a.pct,0)/x.length:null}
+function avgPair(c,a,b){const ks=tg(c).filter(k=>pv(a[k])&&pv(b[k]));if(!ks.length)return null;const m=o=>ks.reduce((s,k)=>s+pv(o[k]).pct,0)/ks.length;return{e:m(a),n:m(b)}}
+const cgN=c=>c.cg||'the caregiver';
+const lower=l=>LV[Math.min(LV.indexOf(cue(l))+1,LV.length-1)];
+const behS=b=>({none:pick(['patient stayed engaged for the full session.','patient remained engaged throughout.']),brief:pick(['brief inattention; patient was easily redirected with the visual schedule.','short lapses in attention; patient redirected with a first-then board.']),breaks:'patient needed short sensory/movement breaks to stay regulated and returned to tasks with support.',upset:'patient became upset during a transition; speech therapist used a first-then board and calming strategies to resume.',fct:'patient showed protest behaviors; speech therapist used functional communication training to teach a "break" request as a replacement.'}[b]||'');
+const demoS=(c,d)=>({ind:`${cgN(c)} return-demonstrated independently`,cues:`${cgN(c)} return-demonstrated with 1-2 cues`,max:`${cgN(c)} needed ongoing coaching to carry out the strategies`,verbal:`${cgN(c)} verbalized understanding`}[d]);
+function counts(c,f){const m={};c.visits.forEach(v=>(v[f]||[]).forEach(x=>m[x]=(m[x]||0)+1));return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(e=>e[0])}
+function homebound(v){const c=C();const c1=(c&&c.hb1)||'patient requires continuous supervision and hands-on assistance of 1 adult to leave the home safely';const c2='challenges with communication, safety awareness, and regulation in unfamiliar settings, requiring continuous adult support';return `criterion 1: ${c1.replace(/\.$/,'')}.\ncriterion 2: leaving home requires considerable and taxing effort due to ${c2.replace(/^due to /i,'').replace(/\.$/,'')}.`}
+function nextFocus(c,v){if(v.next)return v.next;const A=acts(c).length?acts(c):['structured tasks'];const f=tg(c).slice(0,3).map(k=>{const p=pv(v[k]);const a=pick(A);return p&&p.pct>=80?`advance ${TG[k].t.toLowerCase()} to ${TG[k].up}`:`${tx(c,TG[k].goal).replace(/ during structured tasks/,'')} ${ROUT.includes(a)?'during':'with'} ${AT(a)}`});
+ const fit=TEACH.filter(t=>aac(c)?!/reading|story map/.test(t):verb(c)?!/device|2 choices|gesture or picture/.test(t):!/device|story map/.test(t));const pool=fit.filter(t=>!(v.teach||[]).includes(t));f.push(`caregiver training in ${pick(pool.length?pool:fit)}`);
+ return f.map((x,i)=>`(${i+1}) ${x}`).join('; ')+(cue(v.cue)==='independent'?'. continue to monitor carryover.':`. progress by fading cues (currently ${cue(v.cue)}) toward ${lower(v.cue)==='independent'?'independent performance':lower(v.cue)}.`)}
+function cgLine(c,v){if(v.cg==='none')return `no adult available during session; home exercise program handout left for ${cgN(c)}.`;const who=v.cg==='hha'?'home health aide':cgN(c);const t=list(v.teach.length?v.teach:[aac(c)?'aided language modeling on the device':verb(c)?'asking questions during reading':'offering 2 choices']);
+ return `${who.replace(/^the /,'')} present. speech therapist ${pick(['trained','coached','instructed'])} ${who} in ${t}, demonstrating each strategy before practice with feedback. ${v.cg==='hha'?'home health aide verbalized understanding':demoS(c,v.demo)}; ${v.demo==='ind'?'continue to monitor carryover':'continued training needed for carryover'}. home exercise program ${pick(['updated','reviewed'])}.`}
+const progWord=g=>g==null?'progressing':g>=20?pick(['making steady progress','showing steady gains']):g>=5?pick(['making gradual progress','showing gradual gains']):'making limited progress';
+
+function sinceLast(c,v){const p=last(c,v.date),b=base(c),ref=p||b,T=tg(c);const rows=[];
+ T.forEach(k=>{const x=pv(v[k]),y=pv(ref[k]);if(x&&y)rows.push({k,x,y,d:x.pct-y.pct,t:TG[k].t.toLowerCase()})});
+ if(!rows.length)return'';
+ const ph=d=>d>0?'improved':d<0?'decreased':'remained at';
+ const one=r=>r.d===0?`${r.t} remained at ${r.x.pct}%`:`${r.t} ${ph(r.d)} from ${r.y.pct}% to ${r.x.pct}%`;
+ const byMag=[...rows].sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+ let pick3=byMag.slice(0,3);rows.filter(r=>r.d<0).forEach(r=>{if(!pick3.includes(r))pick3.push(r)});
+ let rest=rows.filter(r=>!pick3.includes(r));if(rest.length===1){pick3.push(rest[0]);rest=[]}
+ pick3=rows.filter(r=>pick3.includes(r));
+ let t=`since ${p?'the last visit':'evaluation'}, ${list(pick3.map(one))}.`;
+ if(rest.length)t+=rest.every(r=>Math.abs(r.d)<=10)?` remaining targets were within 10 percentage points of ${p?'the last visit':'evaluation'}.`:' remaining targets showed smaller changes.';
+ return t}
+function follow(c,v){const p=last(c,v.date),b=base(c),A=v.acts.length?list(v.acts.map(AT)):'structured tasks',S=v.strats.length?list(v.strats):(verb(c)?'sentence starters and a story map':'modeling and expectant time delay'),CU=v.cues.length?list(v.cues):(verb(c)?'verbal and visual':'gestural and visual');
+ const bp=parts(c,b),tp=parts(c,v),ap=avgPair(c,b,v),g=ap?ap.n-ap.e:null;
+ const imp=tg(c).filter(k=>{const x=pv(v[k]);return !x||x.pct<80}).map(k=>TG[k].imp);
+ return [
+ ['Therapy Subjective · Skilled services provided this visit',
+  `patient was ${v.mood} and participation was ${v.part}. ${behS(v.beh)}\nbaseline: at evaluation, patient ${bp.length?list(bp):'__________'} with ${b.cue} cues. patient has since been requiring ${cue(p?.cue||b.cue)} cues${aac(c)?' for symbol selection':''}.\nskilled technique: ${pick([`during ${A}, speech therapist used ${S}.`,`speech therapist addressed targets within ${A}, using ${S}.`,`targets were practiced during ${A}; speech therapist provided ${S}.`])} ${pick([`${CU} cues were faded as patient responded.`,`speech therapist faded ${CU} cues based on patient's response.`])}\nperformance: ${tp.length?list(tp):'__________'}.\ncues: ${cue(v.cue)}.${v.note?'\n'+v.note.replace(/\.$/,'')+'.':''}\n${cgLine(c,v)}`],
+ ['Therapy Assess/Plan · Assessment',
+  `patient is ${progWord(g)} toward goals since evaluation, now requiring ${cue(v.cue)} cues (evaluation: ${b.cue}).${(()=>{const q=sinceLast(c,v);return q?' '+q:''})()}${imp.length?` remaining impairments: ${list(imp)}.`:''} rehabilitation potential: ${v.rehab||(g!=null&&g>=20?'good':'fair to good')}, supported by ${pick(['measurable gains','response to modeling and visual supports','consistent participation'])} and ${v.cg==='cg'?'an engaged caregiver':'support in the home'}. ${aac(c)?'skilled speech therapy is needed to adjust device vocabulary, fade cues, and train the caregiver.':'skilled speech therapy is required to adjust targets, modify cueing, and coach the caregiver.'}`],
+ ['Therapy Assess/Plan · Plan',`continue speech therapy per plan of care. next visit: ${nextFocus(c,v)}`]]}
+
+function visitsLine(c,v){const n=c.visits.filter(x=>x.date<=v.date).length+(c.visits.some(x=>x.date===v.date)?0:1);const tot=(+c.pw||0)*(+c.wk||0);const m=+v.missed||0;
+ return `visits completed: ${n}. visits remaining: ${tot?Math.max(tot-n-m,0):'__'}.${TB}total visits ordered: ${tot||'__'} (${c.pw||'__'} visits per week for ${c.wk||'__'} weeks). certification period: ${fmt(gd(c,v).cs)} to ${fmt(gd(c,v).ce)}.${TB}${m?`missed visits: ${m} due to ${v.missedwhy||'__________'}. physician and scheduler notified.`:'no missed visits.'}`}
+
+function tmText(c,v){const b=base(c),ap=avgPair(c,b,v),g=ap?ap.n-ap.e:null;return `same informal measures as evaluation (same probes and routines), in patient's home language${c.lang?' ('+c.lang+')':''}.${c.probes?'\nprobes: '+c.probes+'.':''}\n${tg(c).map(k=>`${TG[k].t.toLowerCase()}: evaluation ${pv(b[k])?.txt||'__/__'} → today ${pv(v[k])?.txt||'__/__'}`).join('\n')}\ncues: evaluation ${b.cue} → today ${cue(v.cue)}\nresult: ${g==null?'__________':g>=5?'improved':g<=-5?'declined':'unchanged'}. testing conditions same as evaluation.`}
+function reassess(c,v){const b=base(c),ap=avgPair(c,b,v),g=ap?ap.n-ap.e:null,na=avg(c,v);const st=counts(c,'strats').slice(0,3),beh=c.visits.filter(x=>x.beh&&x.beh!=='none').length,hha=c.visits.filter(x=>x.cg==='hha').length;
+ const res=k=>{const x=pv(b[k]),y=pv(v[k]);if(!x||!y)return'__________';return y.pct-x.pct>=5?'improved':x.pct-y.pct>=5?'declined':'unchanged'};
+ const nk=['labx','lab'].find(k=>tg(c).includes(k))||tg(c).find(k=>TG[k].g==='Expressive')||tg(c)[0];
+ const plan=na!=null&&na>=80?'discharge planning: goals met or nearly met. caregiver carrying out home exercise program. discharge planned at end of certification period.':g!=null&&g>=10?'continue: plan continues at current frequency. goals partially met and patient continues to make measurable gains. home exercise program and caregiver training ongoing.':'modified: plan modified to add visual supports and caregiver coaching due to limited progress this period.';
+ const out=[
+ ['Therapy Subjective · Visits completed',visitsLine(c,v)],
+ ['Therapy Subjective · Care pathway','care pathway reviewed: st-p2 – cognitive-communication / language remains appropriate for patient\'s current needs.'],
+ ['Therapy Subjective · Naming accuracy: evaluation compared with today',`evaluation: ${tx(c,TG[nk].p)} in ${pv(b[nk])?inT(pv(b[nk])):'__/__'} with ${b.cue} cues.\ntoday: ${pv(v[nk])?.txt||'__/__'} with ${cue(v.cue)} cues. result: ${res(nk)}.`],
+ ['Therapy Subjective · Cueing level: evaluation compared with today',`at start of care, patient required ${b.cue} cues to complete targeted tasks. today, patient required ${cue(v.cue)} cues (${list(v.cues.length?v.cues:['gestural','visual'])}) for the same tasks.`],
+ ['Therapy Subjective · Updated plan',plan],
+ ['Therapy Assess/Plan · Summary of functional progress',`patient ${parts(c,v,b).join('; ')||'__________'}, with ${cue(v.cue)} cues (evaluation ${b.cue}). functionally, patient now ${pick(aac(c)?['requests "help" on the device during '+pick(acts(c).length?actsT(c):['a '+CUR]),'uses the device to request during '+pick(acts(c).length?actsT(c):['daily routines'])]:['follows familiar directions during '+pick(acts(c).length?actsT(c):['daily routines'])+' with a gesture','requests during '+pick(acts(c).length?actsT(c):['daily routines'])])}.\ngoals met: __. partially met: __. not met: __.`],
+ ['Therapy Assess/Plan · Effectiveness of plan',`plan is ${g!=null&&g>=10?'effective':'partially effective'}, shown by ${ap&&g>0?`gains from ${Math.round(ap.e)}% to ${Math.round(ap.n)}%`:'stable performance'} with cues now at ${cue(v.cue)} (evaluation: ${b.cue}). most effective strategies: ${list(st.length?st:['modeling','expectant time delay'])}.`],
+ ['Therapy Assess/Plan · Variable factors',`response is affected by ${slist([beh?`attention and regulation (noted at ${beh} visit${beh>1?'s':''})`:'attention and regulation','difficulty with transitions','sensory needs',hha?`caregiver availability (home health aide only at ${hha} visit${hha>1?'s':''})`:'caregiver availability and carryover',aac(c)?'access to the communication device throughout the day':''])}.`],
+ ['Therapy Assess/Plan · Impact of co-morbidities',`autism spectrum disorder (f84.0) with speech-language delays slows progress due to reduced joint attention, limited imitation, and sensory needs, requiring structured tasks, visual supports, and high repetition.${c.dx&&!/^none$/i.test(c.dx)?' other diagnoses ('+c.dx+') also affect attention and participation.':''}`],
+ ['Therapy Assess/Plan · Expectation of continued progress',`patient is expected to continue progressing, shown by ${ap&&g>0?`gains from ${Math.round(ap.e)}% to ${Math.round(ap.n)}%`:'emerging skills'} since evaluation, reduced cues, and consistent participation from ${cgN(c)}.`]];
+ out.push(
+ ['Therapy Assess/Plan · Objective outcome measurements/tools',`tools: caregiver interview, structured observation, criterion-referenced probes (same as evaluation), and dynamic assessment.\n${tg(c).map(k=>`${TG[k].t.toLowerCase()}: ${pv(v[k])?.txt||'__/__'}`).join(TB)}${TB}cues: ${cue(v.cue)}. participation: ${v.part}.`],
+ ['Therapy Assess/Plan · Justification for continued services',`continued skilled speech therapy is medically necessary. patient still requires ${cue(v.cue)} cues to communicate basic needs and follow safety directions. skilled services are needed to ${aac(c)?'expand device vocabulary':'expand vocabulary'}, fade cues, and train ${cgN(c)}. without services, patient is at risk for regression and increased frustration behaviors.`],
+ ['Therapy Assess/Plan · Plan for continued services',`continue speech therapy ${c.pw||'__'} visits per week (certification period ${fmt(gd(c,v).cs)} to ${fmt(gd(c,v).ce)}). focus: ${nextFocus(c,v)}`]);
+ return out}
+
+const SAFE='no signs of pain or abuse observed; patient resides in a safe environment with the caregiver.';
+const NOMD=md=>`speech therapist attempted to contact ${md} office regarding the plan of care but was unable to reach the office or leave a message. scheduler notified.`;
+function narrative(c,v){const b=base(c),T=tg(c),G0=gd(c,v),dE=dayDiff(v.date||today(),G0.ce);const mode=['eval','re','fu'].includes(v.ntype)?v.ntype:(c.ev&&v.date===c.ev?'eval':(dE>=-7&&dE<=10?'re':'fu'));const isEval=mode==='eval',isFu=mode==='fu';const pl=last(c,v.date);const Sx=v.strats.length?v.strats:(aac(c)?['aided language modeling on the device','expectant time delay']:verb(c)?['sentence starters','story map or graphic organizer']:['verbal modeling and expansion','visual supports']);
+ const sg=k=>tx(c,TG[k].goal).replace(/ during structured tasks/,'');const phy="the physician's ("+(v.md?'dr. '+v.md.replace(/^dr\.?\s*/i,''):'dr. xxxxxxxxx')+")";const md=v.md?'dr. '+v.md.replace(/^dr\.?\s*/i,''):'the physician';
+ const sex={he:'male',she:'female'}[c.pro]||'';const modes=(c.modes||[]).length?list(c.modes.map(MN)):'';
+ const A=v.acts.length?list(v.acts.map(AT)):(acts(c).length?list(actsT(c).slice(0,3)):'structured tasks');
+ const grpN=list(['Receptive','Expressive','Language and literacy','Social and safety'].filter(g=>T.some(k=>TG[k].g===g)).map(g=>({Receptive:'receptive',Expressive:'expressive','Language and literacy':'literacy','Social and safety':'social communication'}[g])));
+ const supports=list((v.strats.length?v.strats:counts(c,'strats')).slice(0,2))||'visual supports and modeling';
+  const dec=isEval||isFu?[]:T.filter(k=>{const x=pv(v[k]),y=pv(b[k]);return x&&y&&y.pct-x.pct>=5}).map(k=>TG[k].t.toLowerCase());
+ const fuProg=T.filter(k=>pv(v[k])).map(k=>{const x=pv(v[k]),ref=pl&&pv(pl[k])?pv(pl[k]):pv(b[k]),lab=pl&&pv(pl[k])?'last visit':'evaluation';return `${TG[k].t.toLowerCase()}: ${x.txt}${ref?`, ${x.pct>ref.pct?'up from':x.pct<ref.pct?'down from':'same as'} ${ref.txt} at ${lab}`:''}.`}).join(TB)+`${TB}cues: ${cue(v.cue)}${pl?` (last visit: ${cue(pl.cue)})`:''}.`+(()=>{const q=sinceLast(c,v);return q?TB+q.charAt(0).toUpperCase()+q.slice(1):''})();
+ const prog=isFu?fuProg:isEval?T.map(k=>`${TG[k].t.toLowerCase()}: baseline ${pv(v[k])?.txt||pv(b[k])?.txt||'__/__'}.`).join(TB)+`${TB}cues: ${cue(v.cue)}. goals established to reduce cues and increase accuracy across daily routines.`
+  :tmText(c,v).replace(/\n/g,TB)+(dec.length?`${TB}decline in ${list(dec)} is likely related to ${+v.missed?v.missed+' missed visit'+(+v.missed>1?'s':''):'__________ (illness / missed visits / increased behaviors / device unavailable / change in routine)'}. plan modified to __________ to address this.`:'');
+ const cgR=v.cg==='none'?`no adult was available during the session; home exercise program handout left for ${cgN(c)}.`:`${v.cg==='hha'?'home health aide':cgN(c)} was present${v.cg==='hha'?' and verbalized understanding':', verbalized understanding, and '+({ind:'carried out the strategies independently',cues:'return-demonstrated the strategies with 1-2 cues',max:'needed ongoing coaching to carry out the strategies',verbal:'will practice the strategies at home'}[v.demo])} (${list((v.teach.length?v.teach:[aac(c)?'aided language modeling on the device':verb(c)?'asking questions during reading':'offering 2 choices']).slice(0,2))}).`;
+ const txt=`CLIENT NAME: ${c.name||c.code||'__________'}${TB}DATE OF VISIT: ${fmt(v.date)}
+
+PRIMARY GOAL OF CARE: improve ${grpN||'receptive and expressive'} skills so patient can ${list(T.slice(0,3).map(sg))} during daily routines at home${c.age&&+c.age>=5?' and at school':''}.
+
+REASON WHY SPECIFIC SKILLED SERVICES WERE PROVIDED ON TODAY'S VISIT, WHAT WAS DONE FOR THE PATIENT: ${isEval?'evaluation completed to establish baseline skills and a plan of care.':isFu?'follow-up visit completed to address goals per plan of care.':'reassessment completed to measure progress and update the plan of care.'} patient is ${c.age?(/^(8|11|18)$/.test(String(c.age).trim())?'an ':'a ')+String(c.age).trim()+'-year-old':'a ___-year-old'}${sex?' '+sex:''} with autism spectrum disorder (f84.0) and speech-language delays${c.dx&&!/^none$/i.test(c.dx)?' and '+c.dx:''}${modes?', who communicates using '+modes:''}${c.lang?'; '+c.lang+' spoken at home':''}. ${isFu?`speech therapist addressed ${list(T.map(k=>TG[k].t.toLowerCase()))} during ${A}, using ${list(Sx)}.`:`using ${isEval?'informal measures':'the same informal measures as the evaluation'} (caregiver interview, probes during ${A}, ${isEval?'a communication sample, ':''}and dynamic assessment), speech therapist assessed ${list(T.map(k=>TG[k].t.toLowerCase()))}.`}${v.note?' '+v.note+'.':''}
+
+WHY SKILLED CLINICIAN WAS REQUIRED ON TODAY'S VISIT: ${isFu?`a speech therapist was needed to provide ${list(Sx)}, analyze patient's responses and adjust cues and targets during the session, and train the caregiver. these services cannot be safely or effectively performed by an unskilled caregiver.`:`a speech therapist was needed to administer and interpret the measures, use dynamic assessment to identify which supports patient responds to best (${supports}), ${isEval?'establish measurable goals':'revise goals'} based on the results, and train the caregiver in strategies matched to patient's current level.`}
+
+PATIENT'S RESPONSE TO SERVICES: patient was ${v.mood} and participation was ${v.part}, completing tasks with ${cue(v.cue)} cues (${list(v.cues.length?v.cues:['gestural','visual'])}). ${behS(v.beh)} ${cgR}
+
+PROGRESS TOWARDS GOALS:${TB}${prog}
+
+PLAN FOR NEXT VISIT: ${isFu?`continue speech therapy per plan of care. next visit: ${nextFocus(c,v).replace(/^\(1\) /,'').replace(/; \(\d\) /g,'; ')} home exercise program reviewed.`:`${isEval?'begin':'continue'} speech therapy ${c.pw||'__'} visits per week for ${c.wk||'__'} weeks per ${isEval?'':'updated '}plan of care. next visit: ${nextFocus(c,v).replace(/^\(1\) /,'').replace(/; \(\d\) /g,'; ')} home exercise program ${isEval?'issued':'updated'}. ${v.nomd?NOMD(phy):`${phy} office contacted regarding the ${isEval?'':'updated '}plan of care; scheduler notified.`}`}${v.safe?'\n\n'+SAFE.replace('patient',c.name||'patient'):''}`;
+ return [['Narrative note ('+(isEval?'evaluation':isFu?'follow-up':'reassessment')+')',txt]]}
+
+const TEV={reg:'caregiver reported regression in communication skills',dev:'patient received a new communication device and was referred to establish its functional use',sch:'patient\'s school-based speech services ended',beh:'caregiver reported increased frustration behaviors related to communication breakdowns',new:'patient was referred for speech therapy following a new diagnosis',rec:'patient was recertified for continued speech therapy due to ongoing speech-language delays'};
+function evaluation(c,v){const T=tg(c),b=base(c),src=k=>pv(v[k])?v:b;const sg=k=>tx(c,TG[k].goal).replace(/ during structured tasks/,'');
+ const modes=(c.modes||[]).length?list(c.modes.map(MN)):'__________';
+ const imp=list(T.map(k=>impN(k)));
+ const D=c.tdate||c.cs||c.ev;const dd=D?fmt(D):'___/___/___';const dxs='autism spectrum disorder (f84.0) with speech-language delays'+(c.dx&&!/^none$/i.test(c.dx)?' and '+c.dx:'');const inc=imp||'__________';
+ const trig=c.tevx?`on ${dd}, ${c.tevx.replace(/\.$/,'')}, resulting in reduced functional communication, including ${inc}, limiting patient's ability to communicate needs and participate in daily routines.`
+  :c.tevent==='new'?`on ${dd}, patient was diagnosed with ${dxs}, resulting in reduced functional communication, including ${inc}, and reduced ability to communicate needs and participate in daily routines.`
+  :c.tevent==='rec'?`patient has a diagnosis of ${dxs} and was recertified for speech therapy on ${dd} due to ongoing deficits in ${inc}. without continued skilled services, a further decline in functional communication is expected.`
+  :TEV[c.tevent]?`on ${dd}, ${TEV[c.tevent]}, resulting in reduced functional communication, including ${inc}, limiting patient's ability to communicate needs and participate in daily routines.`
+  :`patient has a diagnosis of ${dxs} and was referred for speech therapy with start of care on ${dd}. as a result, patient demonstrates reduced functional communication, including ${inc}, limiting patient's ability to communicate needs and participate in daily routines.`;
+ const isDx=!c.tevent||c.tevent==='new'||c.tevent==='rec';const lng=c.lang?` in ${c.lang}`:'';
+ const plof=c.plof||(isDx?(aac(c)?`prior to start of care, per caregiver report, patient communicated wants and needs mainly through gestures, leading adults, and behaviors, with limited functional use of the communication device. patient followed familiar routine directions only with gestures and visual support and depended on adults to anticipate and meet basic needs.`
+  :verb(c)?`prior to start of care, per caregiver report, patient communicated verbally${lng} using full sentences about familiar topics but had difficulty with ${inc}. patient required adult support to understand academic language and to express ideas clearly at home and at school.`
+  :`prior to start of care, per caregiver report, patient communicated${lng} using ${modes}, with limited spontaneous communication. patient followed familiar routine directions with gestures and required adult support to communicate needs during daily routines.`)
+  :`prior to the triggering event on ${dd}, per caregiver report, patient communicated${lng} using ${modes} and followed familiar routine directions with fewer supports than currently required.`);
+ const meas=T.map(k=>{const o=src(k);return pv(o[k])?`${tx(c,TG[k].p)} in ${inT(pv(o[k]))}`:`${tx(c,TG[k].p)} in __/__`});
+ const S=(v.strats.length?v.strats:aac(c)?['aided language modeling on the device','expectant time delay','visual supports']:verb(c)?['sentence starters','story map or graphic organizer','verbal modeling and expansion']:['verbal modeling and expansion','visual supports','choice making']);
+ const lim=aac(c)?'communicate basic needs, protest, and respond to safety directions without the communication device and substantial adult support':verb(c)?'understand and answer questions about what patient reads, explain ideas clearly, and keep up with academic language demands':'communicate basic needs and follow directions during daily routines';
+ return [
+ ['Therapy Subjective · Triggering event (why now?)',trig],
+ ['Therapy Subjective · Prior level of function',plof],
+ ['Therapy Subjective · Current functional status',`at evaluation, patient ${list(meas)} with ${cue(v.cue||b.cue)} cues. these deficits limit patient's ability to ${lim}.`],
+ ['Therapy Subjective · Objective measurements',`standardized testing not administered due to cultural and linguistic bias and lack of norms representative of patient's cultural and linguistic background. informal, criterion-referenced measures used in patient's home language${c.lang?' ('+c.lang+')':''}: caregiver interview, structured observation during ${v.acts.length?list(v.acts.map(AT)):(acts(c).length?list(actsT(c).slice(0,3)):'structured tasks')}, ${c.bacts?`15-minute communication sample (${c.bacts} communicative acts), `:'15-minute communication sample, '}probes, and dynamic assessment.${c.probes?'\nprobes: '+c.probes+'.':''}\n${T.map(k=>{const o=src(k);return `${TG[k].t.toLowerCase()}: ${pv(o[k])?.txt||'__/__'}`}).join(TB)}\ncues: ${cue(v.cue||b.cue)}. dynamic assessment: patient responded to ${list(S.slice(0,2))}, showing potential for improvement with skilled teaching.`],
+ ['Therapy Subjective · Why skilled therapy is required',`skilled speech therapy is medically necessary to address deficits in ${imp||'speech-language skills'}. a speech therapist is required to analyze patient's responses, select and adjust targets and supports (${list(S.slice(0,3))}), systematically fade cues, and train the caregiver. these services cannot be safely or effectively performed by an unskilled caregiver, as incorrect cueing and support can reinforce errors and frustration behaviors and limit progress.`],
+ ['Therapy Subjective · Selected care pathway','st-p2 – cognitive-communication / language'],
+ ['Therapy Subjective · Plan of care',`speech therapy ${c.pw||'__'} visits per week for ${c.wk||'__'} weeks.\ngoals: ${T.map(k=>`patient will ${sg(k)} in 8/10 opportunities (80%) with moderate cues by ${fmt(gd(c,v).ltg)}`).join('; ')}; caregiver will return-demonstrate home strategies in 4/5 opportunities (80%) with 1-2 cues by ${fmt(gd(c,v).ltg)}.\nplanned interventions: ${list(S)}${aac(c)?', communication device programming and training':''}, and caregiver training with a home exercise program.`],
+ ['Therapy Assess/Plan · Assessment',`patient presents with speech-language deficits in ${imp||'__________'}. at evaluation, patient ${list(meas)} with ${cue(v.cue||b.cue)} cues, limiting ability to ${lim}. rehabilitation potential: ${v.rehab||(v.cg==='cg'?'good':'fair to good')}, based on response to ${list(S.slice(0,2))} during dynamic assessment${v.cg==='cg'?' and an engaged caregiver':''}. skilled speech therapy is needed to ${aac(c)?'establish functional use of the communication device, ':''}teach and progress targeted skills, systematically fade cues, and train the caregiver for carryover.`],
+ ['Therapy Assess/Plan · Plan',`begin speech therapy ${c.pw||'__'} visits per week for ${c.wk||'__'} weeks per plan of care. next visit: ${nextFocus(c,v)}`]]}
+
+function goals(c,v){const G=gd(c,v),sd=fmt(G.stg),ld=fmt(G.ltg),T=tg(c);const has=g=>T.some(k=>TG[k].g===g);const sg=k=>tx(c,TG[k].goal).replace(/ during structured tasks/,'');const grp=g=>list(T.filter(k=>TG[k].g===g).map(sg));
+ const ord=[];if(has('Receptive'))ord.push('speech therapist to provide receptive language training to improve patient\'s ability to '+grp('Receptive')+', using visual supports, modeling, and cue fading.');
+ if(has('Expressive'))ord.push('speech therapist to provide expressive language training to improve patient\'s ability to '+grp('Expressive')+(aac(c)?', using aided language modeling on the communication device.':', using modeling, expansion, and expectant time delay.'));
+ if(has('Language and literacy'))ord.push('speech therapist to provide language and literacy training to improve patient\'s ability to '+grp('Language and literacy')+', using story maps, sentence starters, and modeling during reading and academic tasks.');
+ if(has('Social and safety'))ord.push('speech therapist to provide social communication and safety training to improve patient\'s ability to '+grp('Social and safety')+', using visual supports and structured practice.');
+ if(aac(c))ord.push('speech therapist to program and train use of the communication device and visual supports (visual schedule, first-then board) at home.');
+ ord.push('speech therapist to develop a home exercise program and train the caregiver in modeling, wait time, and offering choices.');
+ const stg=T.map(k=>`patient will ${tx(c,TG[k].goal)} in 8/10 opportunities (80%) with moderate cues by ${sd}.`);
+ const ltg=T.map(k=>`patient will ${sg(k)} across daily routines in 8/10 opportunities (80%) with minimum cues by ${ld}.`);
+ const cg=aac(c)?'aided language modeling on the device and waiting 5 seconds for a response':verb(c)?'asking questions during reading and using a story map for retelling':'using short 1-step directions with a gesture or picture and offering 2 choices';
+ return [
+ ['New Order · Order text',ord.join('\n')],
+ ['New Order · Goal text (short-term)',[...stg,`caregiver will return-demonstrate ${cg} in 4/5 opportunities (80%) with 1-2 cues by ${sd}.`].join('\n')],
+ ['New Order · Goal text (long-term)',[...ltg,`caregiver will independently carry out the home exercise program in 4/5 opportunities (80%) without cues by ${ld}.`].join('\n')],
+ ['Therapy Goals/Status · Set comment (short-term)',`patient currently requires ${cue(v.cue)} cues to ${list(T.map(k=>tx(c,TG[k].goal).replace(/ during structured tasks/,'')))}. goal is to ${LV.indexOf(cue(v.cue))<2?'reduce to moderate cues':'perform with moderate cues or fewer'} by ${sd}.`],
+ ['Therapy Goals/Status · Set comment (long-term)',`patient will ${list(T.map(k=>tx(c,TG[k].goal).replace(/ during structured tasks/,'')))} across daily routines with minimum to moderate cues${aac(c)?', using the communication device and visual supports,':''} to improve safety and functional communication and reduce frustration behaviors by ${ld}.`]]}
+
+function situ(c,v){const md=v.md?'dr. '+v.md.replace(/^dr\.?\s*/i,''):'the physician';return [
+ ['Homebound status (Physical Assessment)',homebound(v)],
+ ['Missed visit',`missed speech therapy visit on ${fmt(v.date)} due to ${v.missedwhy||'caregiver refusal'}. make-up visit offered. ${md} and scheduler notified.`],
+ ['Unable to reach physician',`speech therapist attempted to contact ${md}'s office on ${fmt(v.date)} regarding the plan of care but was unable to reach the office or leave a message. scheduler notified. speech therapist will follow up.`],
+ ['Patient fatigued or sleeping',`patient presented with fatigue, which limited attention and participation. speech therapist reviewed home exercise program and strategies with ${v.cg==='hha'?'home health aide':cgN(c)}, who verbalized understanding. continue plan of care.`],
+ ['Caregiver not available to sign','parent/adult family member not available to sign at end of visit. only home health aide present.'],
+ ['Diet level (evaluation/reassessment)','7 – total oral diet with no restrictions.'],
+ ['Electronic visit verification/device error','after the caregiver signed, the "return device to therapist" window did not close. speech therapist did not notice until arriving at the next patient\'s home. no patient care was affected.'],
+ ['Late documentation','documentation completed after the visit, within 24 hours of care provided.']]}
+
+let snaps={},vsnap='';
+const BKEY='snb_bk',FKEY='snb_first';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const shortD=ms=>{const d=new Date(ms);return (d.getMonth()+1)+'/'+d.getDate()+'/'+String(d.getFullYear()).slice(2)};
+function backupAge(){const bk=+lsGet(BKEY)||0;let first=+lsGet(FKEY)||0;if(!first){first=Date.now();lsSet(FKEY,String(first))}const ref=bk||first;return{days:Math.floor((Date.now()-ref)/864e5),never:!bk,ref}}
+function markBackup(){lsSet(BKEY,String(Date.now()));renderAlerts();toast('Backup downloaded. The 7-day reminder has restarted.')}
+function cardSig(c){const o={};PF.forEach(f=>o[f]=f==='bcue'?cue(c[f]):String(c[f]||''));o.modes=[...(c.modes||[])].sort();o.routines=[...(c.routines||[])].sort();o.targets=[...tg(c)].sort();Object.keys(TG).forEach(k=>{const bv=String(c['b'+k]||'').replace(/\s+trials$/i,'');if(bv)o['b'+k]=bv});return JSON.stringify(o)}
+function snapNow(){const c=C();if(!c)return;const o={};Object.keys(c).forEach(k=>{if(k!=='visits')o[k]=c[k]});snaps[cid]={sig:cardSig(c),obj:JSON.stringify(o)}}
+function cardDirty(){const c=C(),s=snaps[cid];return !!(c&&s)&&cardSig(c)!==s.sig}
+function revertCard(){const c=C(),s=snaps[cid];if(!c||!s)return;Object.keys(c).forEach(k=>{if(k!=='visits')delete c[k]});Object.assign(c,JSON.parse(s.obj));loadProfile();dataInputs();renderHist();gen()}
+function visitSig(){try{return JSON.stringify(readVisit())}catch(e){return''}}
+function visitDirty(){return !!vsnap&&visitSig()!==vsnap}
+function ask(title,lines,btns){$('#wtitle').textContent=title;const b=$('#wbody');b.innerHTML='';lines.forEach(l=>{const p=document.createElement('p');p.textContent=l;b.appendChild(p)});const row=$('#wbtns');row.innerHTML='';btns.forEach(([label,cls,fn])=>{const x=document.createElement('button');x.type='button';x.textContent=label;if(cls)x.className=cls;x.onclick=()=>{$('#wdlg').close();if(fn)fn()};row.appendChild(x)});$('#wdlg').showModal()}
+function askRevert(){if(!cardDirty()){toast('Nothing to revert');return}ask('Revert unsaved changes?',['This puts the client card and orders back to how they were when last saved. Your unsaved edits to them will be lost.'],[['Revert to last saved','pri',()=>{revertCard();toast('Reverted to last saved')}],['Keep editing','',null]])}
+function discardAsk(fn){const l=[];if(cardDirty())l.push('The client card or orders have unsaved changes.');if(visitDirty())l.push("Today's visit has not been saved.");l.push('If you continue, these changes will be lost.');ask('You have unsaved changes',l,[['Stay and keep editing','pri',null],['Discard changes and continue','',()=>{if(cardDirty())revertCard();vsnap=visitSig();fn()}]])}
+function blockSave(pr){ask('Visit NOT saved',['Every number is the same as the last visit ('+fmt(pr.date)+').',"Enter the results from today's visit, then save again. If you did not work on a target today, leave it blank."],[['OK, go back and edit','pri',null]])}
+function renderAlerts(){const box=$('#alerts');if(!box)return;box.innerHTML='';
+ const add=(cls,msg,btns)=>{const d=document.createElement('div');d.className='al '+cls;const s=document.createElement('span');s.textContent=msg;d.appendChild(s);const w=document.createElement('span');w.className='alb';btns.forEach(([l,f])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=f;w.appendChild(b)});d.appendChild(w);box.appendChild(d)};
+ const cd=cardDirty(),vd=visitDirty();
+ if(cd)add('un','UNSAVED CHANGES: the client card or orders have changes that are not saved yet.',[['Save changes',()=>$('#savep').click()],['Revert to last saved',askRevert]]);
+ const ba=backupAge();if(ba.days>=7)add('bk',ba.never?'BACKUP REMINDER: no backup file has been downloaded yet (counting from '+shortD(ba.ref)+'). Download one now.':'BACKUP REMINDER: your last backup was '+ba.days+' days ago ('+shortD(ba.ref)+'). Download a new backup file now.',[['Download backup now',()=>$('#dlb').click()]]);
+ ['revp','revo'].forEach(i=>{const b=$('#'+i);if(b)b.disabled=!cd})}
+window.addEventListener('beforeunload',e=>{if(cardDirty()||visitDirty()){e.preventDefault();e.returnValue=''}});
+const wordsOf=t=>t.toLowerCase().replace(/[^a-z0-9\/%() ]/g,' ').split(/\s+/).filter(Boolean);
+const tri=t=>{const x=wordsOf(t),s=new Set();for(let i=0;i<x.length-2;i++)s.add(x.slice(i,i+3).join(' '));return s};
+const simPct=(prev,cur)=>{const A=tri(prev),B=tri(cur);if(B.size<12)return 0;let n=0;B.forEach(g=>{if(A.has(g))n++});return Math.round(100*n/B.size)};
+function build(c,v0,t,seed){R=rng(seed);return (t==='f'?follow(c,v0):t==='e'?evaluation(c,v0):t==='r'?reassess(c,v0):t==='n'?narrative(c,v0):t==='g'?goals(c,v0):situ(c,v0)).map(([h,x])=>[h,clean(para(personal(c,h,x)))])}
+function sameDetails(v,p){const sa=(a,b)=>JSON.stringify([...(a||[])].sort())===JSON.stringify([...(b||[])].sort());return ['mood','part','beh','cg','demo'].every(f=>(v[f]||'')===(p[f]||''))&&cue(v.cue)===cue(p.cue)&&sa(v.acts,p.acts)&&sa(v.strats,p.strats)&&sa(v.cues,p.cues)&&sa(v.teach,p.teach)&&(v.note||'')===(p.note||'')}
+function simScan(){const out={map:{},hot:[],same:false,p:null};const c=C();if(!c||!['f','e','r','n'].includes(tab))return out;
+ try{const v=readVisit(),p=last(c,v.date);if(!p)return out;out.p=p;const prev={};build(c,p,tab,c.id+v.date+roll).forEach(([h,x])=>prev[h]=x);
+  const vis=(h,t)=>/Skilled services provided/.test(h)?t:/^Narrative note/.test(h)?tidy(t).split('\n\u2800\n').filter(x=>/^(REASON WHY|PATIENT'S RESPONSE)/i.test(x)).join('\n'):null;
+  lastSecs.forEach(([h,t])=>{if(prev[h]==null)return;const a=vis(h,prev[h]),b=vis(h,t);if(a==null||!b)return;const pc=simPct(a,b);if(pc>=90){out.map[h]=pc;out.hot.push([h,pc])}});out.same=sameDetails(v,p)}catch(e){console.error(e)}return out}
+const shortH=h=>/^Narrative note/.test(h)?'Narrative: visit description and response':h.replace(/^Therapy (Subjective|Assess\/Plan) · /,'');
+const hotLines=hot=>hot.map(([h,p],i)=>shortH(h)+' ('+p+'%)'+(i<hot.length-1?';':'.'));
+function renderSim(SM){const b=$('#simbar');if(!b)return;b.innerHTML='';
+ const add=(cls,title,lines)=>{const d=document.createElement('div');d.className=cls;const t=document.createElement('b');t.textContent=title;d.appendChild(t);lines.forEach(l=>{const p=document.createElement('div');p.className='ln';p.textContent=l;d.appendChild(p)});b.appendChild(d)};
+ if(SM.hot.length){const L=hotLines(SM.hot);L[L.length-1]+=" Edit these so they reflect today's visit before you copy.";add('hot','VERY SIMILAR TO LAST VISIT (90% OR MORE)',L)}
+ if(SM.same&&SM.p)add('same','ONLY THE NUMBERS CHANGED',["Activities, strategies, cues, caregiver teaching, behavior and participation are all the same as last visit ("+fmt(SM.p.date)+").","Add what was specific to today's visit, or update anything that was different."])}
+function guard(heads,go,label){const SM=simScan();const hot=SM.hot.filter(([h])=>!heads||heads.includes(h));if(!hot.length&&!SM.same){go();return}
+ const l=[];if(hot.length){l.push('Very similar to the last visit (90% or more the same):');hotLines(hot).forEach(x=>l.push(x))}
+ if(SM.same&&SM.p){l.push('Only the numbers changed since the last visit ('+fmt(SM.p.date)+').');l.push('Activities, strategies, cues, caregiver teaching, behavior and participation are all the same.')}
+ l.push('Documentation must reflect what happened on the date of service. Edit the note first, or continue only if it is accurate for today.');
+ ask('Check before you '+((label||'Copy anyway').startsWith('Download')?'download':'copy'),l,[['Go back and edit','pri',null],[label||'Copy anyway','',go]])}
+function gen(){try{renderAlerts()}catch(e){}const box=$('#notes');try{genInner()}catch(err){console.error(err);box.innerHTML='';const d=document.createElement('div');d.className='sec';d.innerHTML='<div class="hd"><b>This note could not be built</b></div><p></p>';d.querySelector('p').textContent='Something in this client\'s card or visit could not be read ('+(err&&err.message||err)+'). Check the dates on the client card and the visit date, then try again.';box.appendChild(d);lastSecs=[]}}
+function genInner(){const c=C(),box=$('#notes');if(!c){box.innerHTML='';return}autoPrev();const v=readVisit();R=rng(c.id+v.date+roll);
+ const p=last(c,v.date);$('#prevbox').textContent=p?`Last visit ${fmt(p.date)}: ${tg(c).map(k=>`${TG[k].t} ${pv(p[k])?.txt||'—'}`).join(' · ')} · ${cue(p.cue)} cues. Notes use the evaluation as baseline.`:'No visits saved yet. Baseline comes from the evaluation numbers on the client card.';
+ $('#dupe').textContent=c.visits.some(x=>x.date===v.date)?'A visit is already saved for this date. Saving will replace it.':'';
+ lastSecs=(tab==='f'?follow(c,v):tab==='e'?evaluation(c,v):tab==='r'?reassess(c,v):tab==='n'?narrative(c,v):tab==='g'?goals(c,v):situ(c,v)).map(([h,t])=>[h,personal(c,h,t)]);box.innerHTML='';
+ const E=edits;lastSecs=lastSecs.map(([h,t])=>{const key=tab+'|'+h;return E[key]!=null?[h,tidy(E[key]),true]:[h,clean(para(t)),false]});
+ const SM=simScan();lastSecs.forEach(([h,t,ed])=>{const key=tab+'|'+h;const d=document.createElement('div');d.className='sec';if(SM.map[h])d.dataset.sim=SM.map[h];d.innerHTML='<div class="hd"><b></b><span class="tags"></span><span class="btns"><button type="button" class="rs" hidden>Reset</button> <button type="button" class="cp">Copy</button></span></div><textarea class="ed" spellcheck="true"></textarea><p class="blk"></p>';
+  d.querySelector('b').textContent=h;const ta=d.querySelector('textarea'),tg2=d.querySelector('.tags'),rs=d.querySelector('.rs'),blk=d.querySelector('.blk');ta.value=t;ta.setAttribute('aria-label',h);
+  const fit=()=>{ta.style.height='auto';ta.style.height=(ta.scrollHeight+4)+'px'};
+  const mark=()=>{const e=edits[key]!=null;tg2.textContent=e?'Edited':'';rs.hidden=!e;const n=(ta.value.match(/_{2,}|X{6,}/g)||[]).length;const sm=+d.dataset.sim||0;blk.textContent=[n?`${n} blank${n>1?'s':''} to fill in`:'',sm?`Very similar to last visit (${sm}%)`:''].filter(Boolean).join(' · ')};
+  ta.addEventListener('input',()=>{edits[key]=ta.value;const i=lastSecs.findIndex(x=>x[0]===h);if(i>-1)lastSecs[i]=[h,ta.value,true];mark();fit();renderSim(simScan())});
+  rs.onclick=()=>{delete edits[key];gen()};d.querySelector('.cp').onclick=()=>guard([h],()=>copy(clean(ta.value)));box.appendChild(d);fit();mark()});renderSim(SM)}
+const PRO={he:['he','his','him'],she:['she','her','her'],they:['they','their','them']};
+const REL=/^(mother|father|mom|dad|grandmother|grandfather|grandma|grandpa|aunt|uncle|sister|brother|foster mother|foster father|stepmother|stepfather|guardian)$/i;
+function personal(c,h,t){const nm=(c.name||'').trim(),P=PRO[c.pro];if(!nm&&!P)return t;if(/Electronic visit|Caregiver not available/.test(h))return t;
+ const all=/Goal|Order text/.test(h);let n=0;const N=nm||'patient';
+ t=t.replace(/(?<!next )\bpatient's\b|(?<!next )\bpatient\b/g,m=>{const poss=m.endsWith("'s");n++;if(n===1||all||!P)return poss?N+"'s":N;return poss?P[1]:P[0]});
+ if(P&&c.pro==='they')t=t.replace(/\bthey ((?:(?:still|now|also|currently|often|since|then) )*)(was|has|is|does|goes|[a-z]+s)\b/g,(m,adv,v)=>'they '+adv+({was:'were',has:'have',is:'are',does:'do',goes:'go'}[v]||(/(ss|us|is)$/.test(v)?v:/ies$/.test(v)?v.slice(0,-3)+'y':/(ch|sh|x|zz|ss)es$/.test(v)?v.slice(0,-2):v.slice(0,-1))));
+ if(P&&REL.test((c.cg||'').trim())){const r=new RegExp('(^|[\\s.;(])('+c.cg.trim()+')\\b','gi');let k=0;t=t.replace(r,(m,a,b,off,str)=>{const bf=str.slice(0,off+a.length).trimEnd();if(k||!bf||/[.!?:]$/.test(bf))return m;k=1;return a+P[1]+' '+b})}
+ return t}
+const LBL=['remaining impairments','rehabilitation potential','next visit','focus','dynamic assessment','participation','most effective strategies','cues','result','probes'];
+const TB='\u0001';
+const para=t=>t.trim().replace(new RegExp('([.!?)]) +('+LBL.join('|')+'):','g'),'$1\u0001$2:').replace(/[ \t]*\n[ \t]*/g,'\n').replace(/\n+/g,'\n\u2800\n').replace(/\u0001/g,'\n');
+const tidy=t=>t.trim().replace(/\n(?:[ \t]*(?:--|\u2800)?[ \t]*\n)+/g,'\n\u2800\n');
+const clean=t=>tidy(t).replace(/\s+\./g,'.').replace(/\.\./g,'.').replace(/ {2,}/g,' ').toUpperCase();
+
+function copy(t){if(t[0]!=='{')t='\u200B\u00A0'+t;navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copied')}catch(e){toast('Select and copy the text')}a.remove()})}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),m.length>40?5000:1600)}
+function status(m){$('#st').textContent=m}
+function renderWho(){const ids=Object.keys(store.clients).sort((a,b)=>(store.clients[a].code||'').localeCompare(store.clients[b].code||''));$('#who').innerHTML='';ids.forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=store.clients[id].code||'New client';$('#who').appendChild(o)});if(!store.clients[cid])cid=ids[0];$('#who').value=cid}
+function renderHist(){const c=C(),tb=$('#hist'),T=tg(c);const hr=document.createElement('tr');['Date',...T.map(k=>TG[k].t),'Cues',''].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.appendChild(th)});$('#hhead').replaceChildren(hr);tb.innerHTML='';
+ const ev=document.createElement('tr');[`Eval ${fmt(c.ev)}`,...T.map(k=>pv(c['b'+k])?.txt||'—'),cue(c.bcue),''].forEach((x,i)=>{const td=document.createElement('td');td.textContent=x;if(i&&i<=T.length)td.className='n';ev.appendChild(td)});
+ [...(c?.visits||[])].sort((a,b)=>a.date<b.date?1:-1).forEach(v=>{const tr=document.createElement('tr');[fmt(v.date),...T.map(k=>pv(v[k])?.txt||'—'),cue(v.cue)].forEach((x,i)=>{const td=document.createElement('td');td.textContent=x;if(i&&i<=T.length)td.className='n';tr.appendChild(td)});const td=document.createElement('td');const o=document.createElement('button');o.textContent='Open';o.onclick=()=>{fillVisit(v);gen();scrollTo({top:0})};const d=document.createElement('button');d.textContent='Remove';d.onclick=()=>{if(d.dataset.k){c.visits=c.visits.filter(x=>x!==v);save(c);renderHist();gen()}else{d.dataset.k=1;d.textContent='Sure?';setTimeout(()=>{delete d.dataset.k;d.textContent='Remove'},3000)}};td.append(o,' ',d);tr.appendChild(td);tb.appendChild(tr)});tb.appendChild(ev)}
+function renderAll(){renderWho();loadProfile();newVisit();renderHist();gen()}
+function persistLocal(){try{localStorage.setItem('snb',JSON.stringify(store))}catch(e){}}
+function save(c){persistLocal();if(!online)return;const body=JSON.parse(JSON.stringify(c));chain=chain.then(()=>db.collection('data/users/'+uid).doc(c.id).set(body)).then(()=>status('Saved to your account'),e=>status(e?.code==='quota_exceeded'?'Storage full: remove old visits':'Could not save online; kept in this browser'))}
+function drop(id){delete store.clients[id];persistLocal();if(online)chain=chain.then(()=>db.collection('data/users/'+uid).doc(id).delete()).catch(()=>{})}
+
+$('#who').onchange=e=>{const to=e.target.value;if(to===cid)return;const go=()=>{cid=to;loadProfile();newVisit();renderHist();gen()};if(cardDirty()||visitDirty()){e.target.value=cid;discardAsk(()=>{e.target.value=to;go()})}else go()};
+$('#revp').onclick=askRevert;$('#revo').onclick=askRevert;
+$('#newc').onclick=()=>{if(cardDirty()||visitDirty()){discardAsk(()=>$('#newc').onclick());return}const id='c'+Date.now();store.clients[id]={id,code:'',modes:[],routines:[],targets:[...DEF],bcue:'maximum',visits:[]};cid=id;renderAll();$('#prof').open=true;$('#orders').open=true;$('#p_code').focus()};
+$('#delc').onclick=e=>{const b=e.target;if(!b.dataset.k){b.dataset.k=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.k;b.textContent='Delete client'},3000);return}drop(cid);cid=null;if(!Object.keys(store.clients).length){const s=sample();store.clients[s.id]=s}renderAll();b.textContent='Delete client';delete b.dataset.k};
+function saveProfile(msg){readProfile();const c=C();if(!c.code){toast('Add a client code on the client card');$('#prof').open=true;return}delete c.sample;save(c);snapNow();renderWho();chips('v_acts',acts(c),got('v_acts'));renderHist();gen();toast(msg)}
+$('#savep').onclick=()=>saveProfile('Client card saved');
+$('#saveo').onclick=()=>saveProfile('Orders saved');
+$('#savev').onclick=e=>{const c=C(),v=readVisit();if(!v.date){toast('Pick a date');return}const pr=last(c,v.date);const ks=tg(c).filter(k=>v[k]);if(pr&&ks.length&&ks.every(k=>String(v[k]).replace(/\s*[a-z ]+$/i,'').replace(/\s/g,'')===String(pr[k]||'').replace(/\s*[a-z ]+$/i,'').replace(/\s/g,''))){blockSave(pr);return}const bad=tg(c).filter(k=>v[k]&&!pv(v[k]));if(bad.length){toast('Check: '+bad.map(k=>TG[k].t).join(', '));return}c.visits=c.visits.filter(x=>x.date!==v.date);c.visits.push(v);c.visits.sort((a,b)=>a.date<b.date?-1:1);if(c.visits.length>120)c.visits=c.visits.slice(-120);delete c.sample;save(c);snapNow();vsnap=visitSig();renderHist();gen();toast('Visit saved')};
+['v_safe','v_nomd'].forEach(i=>$('#'+i).onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');gen()});
+$('#clearv').onclick=()=>{newVisit();gen()};
+$('#reword').onclick=()=>{roll++;gen()};
+$('#all').onclick=()=>guard(null,()=>copy(lastSecs.map(([h,t])=>h.toUpperCase()+':\n'+clean(t)).join('\n\u2800\n\u2800\n')));
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-selected',x===b));gen()});
+$('#form').addEventListener('input',e=>{if(e.target.closest('#prof,#orders'))readProfile();gen()});
+$('#v_date').addEventListener('change',()=>document.querySelectorAll('#v_data input').forEach(i=>i.dispatchEvent(new Event('input'))));
+$('#form').addEventListener('change',e=>{if(e.target.tagName==='SELECT'){if(e.target.closest('#prof,#orders'))readProfile();gen()}});
+$('#bk').onclick=()=>copy(JSON.stringify(store));
+async function dl(name,text){try{const d=window.claude?.use?await claude.use('downloads'):null;if(d){await d.save({filename:name,data:text});toast('Saved '+name);return true}}catch(e){if(e&&e.code==='declined')return false;if(e&&e.code&&!['unavailable','not_granted','capability_disabled','capability_removed'].includes(e.code)){toast('Could not save the file. Use Copy instead.');return}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Saved '+name);return true}catch(e){toast('Could not save the file. Use Copy instead.');return false}}
+const stamp=()=>today();
+const asText=(head,secs)=>head+'\n\u2800\n'+secs.map(([h,t])=>h.toUpperCase()+':\n'+clean(t)).join('\n\u2800\n\u2800\n');
+$('#dlb').onclick=async()=>{if(await dl(`note-builder-backup-${stamp()}.json`,JSON.stringify(store)))markBackup()};
+$('#rf').onclick=()=>$('#rfile').click();
+function restore(s){if(!s||!s.clients)throw 0;Object.keys(store.clients).filter(id=>!s.clients[id]).forEach(drop);store=s;norm();Object.values(store.clients).forEach(save);cid=null;renderAll()}
+$('#rfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{restore(JSON.parse(t));toast('Restored from '+f.name)}).catch(()=>toast('That file is not a backup')).finally(()=>{e.target.value=''})};
+$('#dln').onclick=()=>guard(null,()=>{const c=C(),v=readVisit();dl(`notes-${(c.code||'client').replace(/[^A-Za-z0-9-]+/g,'-')}-${v.date||stamp()}.txt`,asText(`CLIENT: ${(c.code||'').toUpperCase()} · VISIT ${fmt(v.date)}`,lastSecs))},'Download anyway');
+$('#rs').onclick=()=>$('#dlg').showModal();$('#rsno').onclick=()=>$('#dlg').close();
+$('#rsok').onclick=()=>{try{restore(JSON.parse($('#rstxt').value));$('#dlg').close();toast('Restored')}catch(e){toast('That text is not a backup')}};
+
+const NM={'full sentences (fully verbal)':VERB,'picture choices':'picture exchange board'};
+function norm(){Object.values(store.clients||{}).forEach(c=>{if((c.targets||[]).includes('why')){c.targets=[...new Set(c.targets.map(k=>k==='why'?'wh':k))];if(!c.bwh&&c.bwhy)c.bwh=c.bwhy;(c.visits||[]).forEach(v=>{if(!v.wh&&v.why)v.wh=v.why})}c.modes=[...new Set((c.modes||[]).map(m=>NM[m]||m).filter(m=>m!=='2-word phrases'))];c.routines=[...new Set((c.routines||[]).map(r=>r==='homework'?CUR:r).filter(r=>r!=='meals'&&r!=='snack preparation'))];c.targets=(c.targets||[]).filter(k=>TG[k]);(c.visits||[]).forEach(v=>{v.acts=(v.acts||[]).map(a=>a==='homework'?CUR:a);v.strats=(v.strats||[]).filter(x=>STRATS.includes(x));v.teach=(v.teach||[]).filter(x=>TEACH.includes(x))})});fixDates()}
+function fixDates(){const bad=[];Object.values(store.clients||{}).forEach(c=>{['ev','cs','rd','ce','stg','ltg','tdate'].forEach(f=>{if(c[f]&&!isD(c[f])){bad.push(c.code||'a client');c[f]=''}})});if(bad.length)setTimeout(()=>toast('Unreadable date cleared for '+[...new Set(bad)].join(', ')+'. Re-enter it on the client card.'),400)}
+document.querySelectorAll('input[type=date]').forEach(i=>{i.min='2000-01-01';i.max='2099-12-31'});
+try{const l=localStorage.getItem('snb');if(l)store=JSON.parse(l)}catch(e){}
+if(!store||!store.clients)store={clients:{}};norm();
+Object.values(store.clients).forEach(c=>{if(c.sample)delete store.clients[c.id]});
+if(!Object.keys(store.clients).length){const s=sample();store.clients[s.id]=s}
+renderAll();status('Saved on this device');
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#v_date').value===autoDate&&today()!==autoDate){const wasD=visitDirty();autoDate=today();$('#v_date').value=autoDate;if(!wasD)vsnap=visitSig();$('#v_date').dispatchEvent(new Event('change'));gen()}});
+(async()=>{try{if(!window.claude?.use)return;db=await claude.use('db');const u=await claude.use('user');uid=u?await u.id():null;if(!db||!uid)return;
+ const t=setTimeout(()=>status('Saved clients not reachable yet'),10000);const snap=await db.collection('data/users/'+uid).get();clearTimeout(t);online=true;
+ if(!snap.empty){const loaded={};snap.docs.forEach(d=>{const x=d.data();if(x&&x.id)loaded[x.id]=JSON.parse(JSON.stringify(x))});store.clients=loaded;norm();persistLocal();cid=null;renderAll()}
+ else Object.values(store.clients).filter(c=>!c.sample).forEach(save);
+ status('Saved to your account')}catch(e){status('Saved on this device')}})();
+}
+</script></body></html>
