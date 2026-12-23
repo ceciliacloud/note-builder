@@ -88,6 +88,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);colo
 #wdlg p{font-size:17px;font-weight:700;margin:10px 0}
 #wdlg::backdrop{background:rgba(0,0,0,.65)}
 button.warnbtn{border:2px solid var(--acc);font-weight:700}
+.tabs button[data-t=c]{border:2px solid #7c3aed;color:light-dark(#6d28d9,#d6c4ff);font-weight:700}.tabs button[data-t=c][aria-selected=true]{background:#6d28d9;border-color:#6d28d9;color:#fff}
 #duebtn[data-n]{background:var(--acc);border-color:var(--acc);font-weight:700}
 .dl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .dl .tx{flex:1;min-width:190px;font-size:14px;color:var(--mut)}.dl .tx b{display:block;font-size:16px;color:var(--ink)}
@@ -104,7 +105,7 @@ button.warnbtn{border:2px solid var(--acc);font-weight:700}
 .cal button.dn2{text-decoration:line-through;opacity:.65}
 </style></head><body>
 <header>
- <h1>Speech note builder <small style="font-size:14px">tablet version 4</small></h1>
+ <h1>Speech note builder <small style="font-size:14px">tablet version 6</small></h1>
  <p>Pick the client, enter today's trials, tap Copy for each PointCare field.</p>
  <div class="bar">
   <select id="who" aria-label="Client"></select>
@@ -153,6 +154,7 @@ button.warnbtn{border:2px solid var(--acc);font-weight:700}
 
  <details id="orders"><summary>Orders and goal dates<span class="sumx" id="ordsum"></span></summary>
   <p class="note">Update at each recertification or order change.</p>
+  <div id="newcert" class="prev" style="display:none"><p style="margin:0 0 8px" id="nctx"></p><button class="act" type="button" id="ncbtn">Start new certification</button></div>
   <div class="g3">
    <label>Visits per week<input id="p_pw" inputmode="numeric"></label>
    <label>Number of weeks<input id="p_wk" inputmode="numeric"></label>
@@ -220,8 +222,8 @@ button.warnbtn{border:2px solid var(--acc);font-weight:700}
 <section id="out">
  <div class="tabs" role="tablist">
   <button role="tab" aria-selected="true" data-t="f">Follow-up (PDST11)</button>
-  <button role="tab" aria-selected="false" data-t="e">Evaluation (PDST06)</button>
-  <button role="tab" aria-selected="false" data-t="r">Reassessment (PDST33)</button>
+  <button role="tab" aria-selected="false" data-t="e">Re-eval (PDST06)</button>
+  <button role="tab" aria-selected="false" data-t="r">Recert (PDST33)</button>
   <button role="tab" aria-selected="false" data-t="n">Narrative</button>
   <button role="tab" aria-selected="false" data-t="g">Goals</button>
   <button role="tab" aria-selected="false" data-t="s">Situational</button>
@@ -533,6 +535,7 @@ function guard(heads,go,label){const SM=simScan();const hot=SM.hot.filter(([h])=
  l.push('Documentation must reflect what happened on the date of service. Edit the note first, or continue only if it is accurate for today.');
  ask('Check before you '+((label||'Copy anyway').startsWith('Download')?'download':'copy'),l,[['Go back and edit','pri',null],[label||'Copy anyway','',go]])}
 /* Due dates. PDST33 = recert date on the card (or automatic). PDST06 = certification end. c.due records done/undone by period. */
+const KN={PDST06:'re-eval',PDST33:'recert'},kl=k=>k+' ('+KN[k]+')';
 let calM=null,calAll=false;
 const nameOf=c=>{const n=(c.name||'').trim();if(!n)return c.code||'Client';const dup=Object.values(store.clients).some(x=>x!==c&&(x.name||'').trim().toLowerCase()===n.toLowerCase());return dup&&c.code?n+' ('+c.code+')':n};
 const planEv=(c,ce)=>{const e=okD(c.ev);return e&&e<=ce&&dayDiff(e,ce)<=14?e:''};
@@ -548,18 +551,25 @@ function setDue(t,on){if(cardDirty()){toast('Save or revert your client card cha
 function openTask(t){const go=()=>{if(t.c.id!==cid){cid=t.c.id;$('#who').value=cid;loadProfile();newVisit();renderHist()}document.querySelector('[data-t='+(t.k==='PDST33'?'r':'e')+']').click();scrollTo({top:0})};
  if(t.c.id!==cid&&(cardDirty()||visitDirty()))discardAsk(go);else go()}
 function askDone(c,v){const t=dueTasks(c).find(t=>{const m=(c.due||{})[t.key];if(m===true||Math.abs(dayDiff(v.date,t.z))>14)return false;const r3=t.k==='PDST33';return v.date===t.plan||tab===(r3?'r':'e')||v.ntype===(r3?'re':'eval')});
- if(t)ask('Was this the '+t.k+'?',['Visit saved for '+fmt(v.date)+'. The '+t.k+' for '+nameOf(c)+' is due '+fmt(t.z)+'.'],[['Yes, mark it done','pri',()=>{if(setDue(t,true))toast(t.k+' marked done')}],['No, not yet','',()=>{if(v.date===t.plan)setDue(t,false)}]])}
-function renderDue(){const n=allTasks().filter(t=>!t.done&&dayDiff(today(),t.z)<=4).length,b=$('#duebtn');const L=allTasks().filter(t=>!t.done&&t.z<today()).length;b.textContent=n?[L?L+' overdue':'',n-L?(n-L)+' due now':''].filter(Boolean).join(' · '):'Calendar: nothing due now';if(n)b.dataset.n=n;else delete b.dataset.n;b.title='Overdue, or due within 5 days'}
+ if(t)ask('Was this the '+kl(t.k)+'?',['Visit saved for '+fmt(v.date)+'. The '+kl(t.k)+' for '+nameOf(c)+' is due '+fmt(t.z)+'.'],[['Yes, mark it done','pri',()=>{if(setDue(t,true))toast(kl(t.k)+' marked done')}],['No, not yet','',()=>{if(v.date===t.plan)setDue(t,false)}]])}
+function endedCert(c){if(!c||c.sample||!okD(c.cs))return null;const g=gd(c,{date:today()});if(!g.rolled)return null;const end=addD(g.cs,-1),t=dueTasks(c).find(t=>t.k==='PDST06'&&t.z===end);return{cs:g.cs,ce:g.ce,end,key:'PDST06|'+end,done:!!(t&&t.done)}}
+function startCert(c){if(cardDirty()){toast('Save or revert your client card changes first');return}const n=endedCert(c);if(!n)return;
+ const go=()=>{const rd=okD(c.rd);c.due={...(c.due||{}),[n.key]:true};c.cs=n.cs;c.ce=n.ce;if(!(rd>=n.cs&&rd<=n.ce))c.rd='';save(c);if(c.id===cid){const o=[$('#prof').open,$('#orders').open];loadProfile();$('#prof').open=o[0];$('#orders').open=o[1]}gen();toast('New certification started for '+nameOf(c)+': '+fmt(n.cs)+' to '+fmt(n.ce))};
+ const l=['New certification for '+nameOf(c)+': '+fmt(n.cs)+' to '+fmt(n.ce)+'.'];if(!n.done)l.push('The PDST06 (re-eval) due '+fmt(n.end)+' is not marked done yet. Continuing marks it done.');l.push('Finish any notes from the old certification first, because notes use the dates on the client card.','Then check that the visits per week and number of weeks are still right.');
+ ask('Start new certification?',l,[[n.done?'Start new certification':'It was done. Start new certification','pri',go],['Not yet','',null]])}
+function renderNewCert(){const n=endedCert(C()),b=$('#newcert');b.style.display=n?'':'none';if(n)$('#nctx').textContent='The last certification ended '+fmt(n.end)+'. The new one is '+fmt(n.cs)+' to '+fmt(n.ce)+'.'}
+function renderDue(){renderNewCert();const n=allTasks().filter(t=>!t.done&&dayDiff(today(),t.z)<=4).length,b=$('#duebtn');const L=allTasks().filter(t=>!t.done&&t.z<today()).length;b.textContent=n?[L?L+' overdue':'',n-L?(n-L)+' due now':''].filter(Boolean).join(' · '):'Calendar: nothing due now';if(n)b.dataset.n=n;else delete b.dataset.n;b.title='Overdue, or due within 5 days'}
 function renderCal(box){const T=today(),A=allTasks(),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},btn=(x,f,l)=>{const b=el('button','',x);b.type='button';b.onclick=f;if(l)b.setAttribute('aria-label',l);return b};
  box.innerHTML='';box.appendChild(el('h2','','Due list'));
  const near=A.filter(t=>!t.done&&dayDiff(T,t.z)<=14),rest=A.filter(t=>!near.includes(t));
  const row=t=>{const n=dayDiff(T,t.z),d=el('div','dl'),x=el('div','tx');
   d.appendChild(el('span','tg3 '+(t.done?'':n<0?'late':n<=4?'due':''),t.done?'Done':n<0?'Overdue':n===0?'Due today':n===1?'1 day left':n+' days left'));
-  x.appendChild(el('b','',nameOf(t.c)+' · '+t.k));const L=['Due '+fmt(t.z)];const wd=new Date(t.z+'T12:00:00').getDay();if(!t.done&&n>=0&&(wd===0||wd===6))L[0]+=' ('+(wd?'Saturday':'Sunday')+')';
+  x.appendChild(el('b','',nameOf(t.c)+' · '+kl(t.k)));const L=['Due '+fmt(t.z)];const wd=new Date(t.z+'T12:00:00').getDay();if(!t.done&&n>=0&&(wd===0||wd===6))L[0]+=' ('+(wd?'Saturday':'Sunday')+')';
   if(t.k==='PDST06')L.push('5-day window starts '+fmt(addD(t.z,-4)));if(t.k==='PDST06'&&t.plan)L.push('planned '+fmt(t.plan));
   x.appendChild(el('div','',L.join(' · ')));
   if(t.cs&&t.cs<=T){const u=(t.c.visits||[]).filter(v=>v.date>=t.cs&&v.date<=t.ce).length,o=(+t.c.pw||0)*(+t.c.wk||0);x.appendChild(el('div','',o?u+' of '+o+' ordered visits saved this period':u+' visits saved this period'))}
-  d.append(x,btn('Open',()=>openTask(t),'Open '+nameOf(t.c)+' '+t.k),t.done?btn('Undo',()=>setDue(t,false),'Undo '+nameOf(t.c)+' '+t.k):btn('Mark done',()=>{if(setDue(t,true))toast(nameOf(t.c)+' '+t.k+' marked done')},'Mark '+nameOf(t.c)+' '+t.k+' done'));return d};
+  d.append(x,btn('Open',()=>openTask(t),'Open '+nameOf(t.c)+' '+t.k),t.done?btn('Undo',()=>setDue(t,false),'Undo '+nameOf(t.c)+' '+t.k):btn('Mark done',()=>{if(setDue(t,true))toast(nameOf(t.c)+' '+kl(t.k)+' marked done')},'Mark '+nameOf(t.c)+' '+t.k+' done'));return d};
+ Object.values(store.clients).map(c=>[c,endedCert(c)]).filter(([c,n])=>n&&n.done).forEach(([c,n])=>{const d=el('div','dl'),x=el('div','tx');x.append(el('b','',nameOf(c)+' · New certification'),el('div','',fmt(n.cs)+' to '+fmt(n.ce)));d.append(el('span','tg3 due','Update dates'),x,btn('Start new certification',()=>startCert(c),'Start new certification for '+nameOf(c)));box.appendChild(d)});
  near.forEach(t=>box.appendChild(row(t)));if(!near.length)box.appendChild(el('p','note','Nothing is overdue or due in the next 14 days.'));
  if(rest.length){const b=btn(calAll?'Hide later and done':'Show later and done ('+rest.length+')',()=>{calAll=!calAll;gen()});b.style.marginTop='10px';box.appendChild(b);if(calAll)rest.forEach(t=>box.appendChild(row(t)))}
  const no=Object.values(store.clients).filter(c=>!c.sample&&!okD(c.cs));if(no.length)box.appendChild(el('p','warn','Not on the calendar until a certification start date is entered: '+no.map(nameOf).join(', ')+'.'));
@@ -568,8 +578,8 @@ function renderCal(box){const T=today(),A=allTasks(),el=(t,c,x)=>{const e=docume
  const g=el('div','cal');['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>g.appendChild(el('div','dn',d)));
  for(let i=0;i<new Date(y,m-1,1,12).getDay();i++)g.appendChild(el('div'));
  for(let d=1;d<=new Date(y,m,0,12).getDate();d++){const iso=calM+'-'+String(d).padStart(2,'0'),e=el('div','dy'+(iso===T?' now':''));e.appendChild(el('span','',d));
-  A.filter(t=>t.z===iso).forEach(t=>{const b=btn('',()=>openTask(t),nameOf(t.c)+' '+t.k+' due '+fmt(t.z)+(t.done?', done':''));b.className=(t.k==='PDST06'?'k6':'k3')+(t.done?' dn2':'');b.append(nameOf(t.c),el('br'),t.k);e.appendChild(b)});g.appendChild(e)}
- box.appendChild(g);box.appendChild(el('p','note','Each entry is the deadline. PDST33 uses the recert date on the client card. PDST06 uses the certification end. Tap one to open that client.'))}
+  A.filter(t=>t.z===iso).forEach(t=>{const b=btn('',()=>openTask(t),nameOf(t.c)+' '+kl(t.k)+' due '+fmt(t.z)+(t.done?', done':''));b.className=(t.k==='PDST06'?'k6':'k3')+(t.done?' dn2':'');b.append(nameOf(t.c),el('br'),t.k,el('br'),'('+KN[t.k]+')');e.appendChild(b)});g.appendChild(e)}
+ box.appendChild(g);box.appendChild(el('p','note','Each entry is the deadline. PDST33 (recert) uses the recert date on the client card. PDST06 (re-eval) uses the certification end. Tap one to open that client.'))}
 function gen(){try{renderAlerts()}catch(e){}try{renderDue()}catch(e){}const box=$('#notes');try{genInner()}catch(err){console.error(err);box.innerHTML='';const d=document.createElement('div');d.className='sec';d.innerHTML='<div class="hd"><b>This note could not be built</b></div><p></p>';d.querySelector('p').textContent='Something in this client\'s card or visit could not be read ('+(err&&err.message||err)+'). Check the dates on the client card and the visit date, then try again.';box.appendChild(d);lastSecs=[]}}
 function genInner(){const c=C(),box=$('#notes');if(!c){box.innerHTML='';return}autoPrev();const v=readVisit();R=rng(c.id+v.date+roll);
  const p=last(c,v.date);$('#prevbox').textContent=p?`Last visit ${fmt(p.date)}: ${tg(c).map(k=>`${TG[k].t} ${pv(p[k])?.txt||'—'}`).join(' · ')} · ${cue(p.cue)} cues. Notes use the evaluation as baseline.`:'No visits saved yet. Baseline comes from the evaluation numbers on the client card.';
@@ -610,6 +620,7 @@ function save(c){persistLocal();if(!online)return;const body=JSON.parse(JSON.str
 function drop(id){delete store.clients[id];persistLocal();if(online)chain=chain.then(()=>db.collection('data/users/'+uid).doc(id).delete()).catch(()=>{})}
 
 $('#who').onchange=e=>{const to=e.target.value;if(to===cid)return;const go=()=>{cid=to;loadProfile();newVisit();renderHist();gen()};if(cardDirty()||visitDirty()){e.target.value=cid;discardAsk(()=>{e.target.value=to;go()})}else go()};
+$('#ncbtn').onclick=()=>startCert(C());
 $('#duebtn').onclick=()=>{document.querySelector('[data-t=c]').click();$('#out').scrollIntoView({block:'start'})};
 $('#revp').onclick=askRevert;$('#revo').onclick=askRevert;
 $('#newc').onclick=()=>{if(cardDirty()||visitDirty()){discardAsk(()=>$('#newc').onclick());return}const id='c'+Date.now();store.clients[id]={id,code:'',modes:[],routines:[],targets:[...DEF],bcue:'maximum',visits:[]};cid=id;renderAll();$('#prof').open=true;$('#orders').open=true;$('#p_code').focus()};
