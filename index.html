@@ -88,14 +88,29 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);colo
 #wdlg p{font-size:17px;font-weight:700;margin:10px 0}
 #wdlg::backdrop{background:rgba(0,0,0,.65)}
 button.warnbtn{border:2px solid var(--acc);font-weight:700}
+#duebtn[data-n]{background:var(--acc);border-color:var(--acc);font-weight:700}
+.dl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.dl .tx{flex:1;min-width:190px;font-size:14px;color:var(--mut)}.dl .tx b{display:block;font-size:16px;color:var(--ink)}
+.dl .tg3{font-size:13px;font-weight:700;padding:4px 8px;border-radius:6px;min-width:92px;text-align:center;background:var(--card);color:var(--mut)}
+.dl .tg3.due{background:light-dark(#fff4ec,#2a1d12);color:light-dark(#a84a12,#ffb27f)}.dl .tg3.late{background:#b42318;color:#fff}
+.mhd{display:flex;align-items:center;gap:8px;margin:22px 0 8px}.mhd h2{flex:1;text-align:center;margin:0}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal .dn{font-size:13px;color:var(--mut);text-align:center}
+.cal .dy{min-height:64px;border:1px solid var(--line);border-radius:6px;padding:3px;font-size:13px;color:var(--mut)}
+.cal .dy.now{border:2px solid var(--acc)}.cal .dy.now>span{font-weight:700;color:var(--ink)}
+.cal button{display:block;width:100%;min-height:36px;margin-top:3px;padding:2px 3px;border:0;border-radius:4px;font-size:12px;line-height:1.25;text-align:left;overflow-wrap:anywhere}
+.cal .k6{background:light-dark(#dbe7fb,#1f3a66);color:light-dark(#0f2d5c,#d5e4ff)}.cal .k3{background:light-dark(#d9f0e6,#17443a);color:light-dark(#0b4a38,#c4f0e0)}
+@media(max-width:520px){.cal .dy{padding:1px}.cal button{font-size:10.5px;padding:2px 1px}}
+.cal button.dn2{text-decoration:line-through;opacity:.65}
 </style></head><body>
 <header>
- <h1>Speech note builder <small style="font-size:14px">tablet version 3</small></h1>
+ <h1>Speech note builder <small style="font-size:14px">tablet version 4</small></h1>
  <p>Pick the client, enter today's trials, tap Copy for each PointCare field.</p>
  <div class="bar">
   <select id="who" aria-label="Client"></select>
   <button class="ghost" id="newc">New client</button>
   <button class="ghost" id="delc">Delete client</button>
+  <button class="ghost" id="duebtn" type="button">Calendar</button>
   <span class="pill" id="st">Saved on this device</span>
  </div>
 </header>
@@ -210,6 +225,7 @@ button.warnbtn{border:2px solid var(--acc);font-weight:700}
   <button role="tab" aria-selected="false" data-t="n">Narrative</button>
   <button role="tab" aria-selected="false" data-t="g">Goals</button>
   <button role="tab" aria-selected="false" data-t="s">Situational</button>
+  <button role="tab" aria-selected="false" data-t="c">Calendar</button>
  </div>
  <div class="row acts" style="margin:0 0 14px;padding-top:12px;border-top:1px solid var(--line)"><button class="act" id="reword">Reword</button><button class="act" id="all">Copy all</button><button class="act" id="dln">Download Today's Notes</button></div>
  <div id="simbar" role="alert"></div>
@@ -516,10 +532,49 @@ function guard(heads,go,label){const SM=simScan();const hot=SM.hot.filter(([h])=
  if(SM.same&&SM.p){l.push('Only the numbers changed since the last visit ('+fmt(SM.p.date)+').');l.push('Activities, strategies, cues, caregiver teaching, behavior and participation are all the same.')}
  l.push('Documentation must reflect what happened on the date of service. Edit the note first, or continue only if it is accurate for today.');
  ask('Check before you '+((label||'Copy anyway').startsWith('Download')?'download':'copy'),l,[['Go back and edit','pri',null],[label||'Copy anyway','',go]])}
-function gen(){try{renderAlerts()}catch(e){}const box=$('#notes');try{genInner()}catch(err){console.error(err);box.innerHTML='';const d=document.createElement('div');d.className='sec';d.innerHTML='<div class="hd"><b>This note could not be built</b></div><p></p>';d.querySelector('p').textContent='Something in this client\'s card or visit could not be read ('+(err&&err.message||err)+'). Check the dates on the client card and the visit date, then try again.';box.appendChild(d);lastSecs=[]}}
+/* Due dates. PDST33 = recert date on the card (or automatic). PDST06 = certification end. c.due records done/undone by period. */
+let calM=null,calAll=false;
+const nameOf=c=>{const n=(c.name||'').trim();if(!n)return c.code||'Client';const dup=Object.values(store.clients).some(x=>x!==c&&(x.name||'').trim().toLowerCase()===n.toLowerCase());return dup&&c.code?n+' ('+c.code+')':n};
+const planEv=(c,ce)=>{const e=okD(c.ev);return e&&e<=ce&&dayDiff(e,ce)<=14?e:''};
+function dueTasks(c){if(c.sample||!okD(c.cs))return[];const g=gd(c,{date:today()}),out=[],has=d=>!!d&&(c.visits||[]).some(v=>v.date===d);
+ const add=(k,id,z,plan,cs,ce)=>{const key=k+'|'+id,m=(c.due||{})[key];out.push({c,k,key,z,plan,cs,ce,done:m!=null?!!m:has(plan)});return out[out.length-1]};
+ if(g.rolled){const pe=addD(g.cs,-1);add('PDST06',pe,pe,planEv(c,pe),'','')}
+ const own=okD(c.rd)===g.stg?g.stg:'';add('PDST33',g.cs,g.stg,own,g.cs,g.ce);
+ const e=add('PDST06',g.ce,g.ce,planEv(c,g.ce),g.cs,g.ce);
+ if(e.done){const cs=addD(g.ce,1),ce=addD(cs,59);add('PDST33',cs,addD(cs,30),'',cs,ce);add('PDST06',ce,ce,'',cs,ce)}
+ return out}
+const allTasks=()=>Object.values(store.clients).flatMap(dueTasks).sort((a,b)=>a.z<b.z?-1:a.z>b.z?1:nameOf(a.c).localeCompare(nameOf(b.c)));
+function setDue(t,on){if(cardDirty()){toast('Save or revert your client card changes first');return false}t.c.due={...(t.c.due||{}),[t.key]:on};save(t.c);if(t.c.id===cid)snapNow();gen();return true}
+function openTask(t){const go=()=>{if(t.c.id!==cid){cid=t.c.id;$('#who').value=cid;loadProfile();newVisit();renderHist()}document.querySelector('[data-t='+(t.k==='PDST33'?'r':'e')+']').click();scrollTo({top:0})};
+ if(t.c.id!==cid&&(cardDirty()||visitDirty()))discardAsk(go);else go()}
+function askDone(c,v){const t=dueTasks(c).find(t=>{const m=(c.due||{})[t.key];if(m===true||Math.abs(dayDiff(v.date,t.z))>14)return false;const r3=t.k==='PDST33';return v.date===t.plan||tab===(r3?'r':'e')||v.ntype===(r3?'re':'eval')});
+ if(t)ask('Was this the '+t.k+'?',['Visit saved for '+fmt(v.date)+'. The '+t.k+' for '+nameOf(c)+' is due '+fmt(t.z)+'.'],[['Yes, mark it done','pri',()=>{if(setDue(t,true))toast(t.k+' marked done')}],['No, not yet','',()=>{if(v.date===t.plan)setDue(t,false)}]])}
+function renderDue(){const n=allTasks().filter(t=>!t.done&&dayDiff(today(),t.z)<=4).length,b=$('#duebtn');const L=allTasks().filter(t=>!t.done&&t.z<today()).length;b.textContent=n?[L?L+' overdue':'',n-L?(n-L)+' due now':''].filter(Boolean).join(' · '):'Calendar: nothing due now';if(n)b.dataset.n=n;else delete b.dataset.n;b.title='Overdue, or due within 5 days'}
+function renderCal(box){const T=today(),A=allTasks(),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},btn=(x,f,l)=>{const b=el('button','',x);b.type='button';b.onclick=f;if(l)b.setAttribute('aria-label',l);return b};
+ box.innerHTML='';box.appendChild(el('h2','','Due list'));
+ const near=A.filter(t=>!t.done&&dayDiff(T,t.z)<=14),rest=A.filter(t=>!near.includes(t));
+ const row=t=>{const n=dayDiff(T,t.z),d=el('div','dl'),x=el('div','tx');
+  d.appendChild(el('span','tg3 '+(t.done?'':n<0?'late':n<=4?'due':''),t.done?'Done':n<0?'Overdue':n===0?'Due today':n===1?'1 day left':n+' days left'));
+  x.appendChild(el('b','',nameOf(t.c)+' · '+t.k));const L=['Due '+fmt(t.z)];const wd=new Date(t.z+'T12:00:00').getDay();if(!t.done&&n>=0&&(wd===0||wd===6))L[0]+=' ('+(wd?'Saturday':'Sunday')+')';
+  if(t.k==='PDST06')L.push('5-day window starts '+fmt(addD(t.z,-4)));if(t.k==='PDST06'&&t.plan)L.push('planned '+fmt(t.plan));
+  x.appendChild(el('div','',L.join(' · ')));
+  if(t.cs&&t.cs<=T){const u=(t.c.visits||[]).filter(v=>v.date>=t.cs&&v.date<=t.ce).length,o=(+t.c.pw||0)*(+t.c.wk||0);x.appendChild(el('div','',o?u+' of '+o+' ordered visits saved this period':u+' visits saved this period'))}
+  d.append(x,btn('Open',()=>openTask(t),'Open '+nameOf(t.c)+' '+t.k),t.done?btn('Undo',()=>setDue(t,false),'Undo '+nameOf(t.c)+' '+t.k):btn('Mark done',()=>{if(setDue(t,true))toast(nameOf(t.c)+' '+t.k+' marked done')},'Mark '+nameOf(t.c)+' '+t.k+' done'));return d};
+ near.forEach(t=>box.appendChild(row(t)));if(!near.length)box.appendChild(el('p','note','Nothing is overdue or due in the next 14 days.'));
+ if(rest.length){const b=btn(calAll?'Hide later and done':'Show later and done ('+rest.length+')',()=>{calAll=!calAll;gen()});b.style.marginTop='10px';box.appendChild(b);if(calAll)rest.forEach(t=>box.appendChild(row(t)))}
+ const no=Object.values(store.clients).filter(c=>!c.sample&&!okD(c.cs));if(no.length)box.appendChild(el('p','warn','Not on the calendar until a certification start date is entered: '+no.map(nameOf).join(', ')+'.'));
+ if(!calM)calM=T.slice(0,7);const[y,m]=calM.split('-').map(Number),mv=k=>{const d=new Date(y,m-1+k,1,12);calM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');gen()};
+ const h=el('div','mhd');h.append(btn('‹',()=>mv(-1),'Previous month'),el('h2','',new Date(y,m-1,1,12).toLocaleDateString('en-US',{month:'long',year:'numeric'})),btn('Today',()=>{calM=null;gen()}),btn('›',()=>mv(1),'Next month'));box.appendChild(h);
+ const g=el('div','cal');['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>g.appendChild(el('div','dn',d)));
+ for(let i=0;i<new Date(y,m-1,1,12).getDay();i++)g.appendChild(el('div'));
+ for(let d=1;d<=new Date(y,m,0,12).getDate();d++){const iso=calM+'-'+String(d).padStart(2,'0'),e=el('div','dy'+(iso===T?' now':''));e.appendChild(el('span','',d));
+  A.filter(t=>t.z===iso).forEach(t=>{const b=btn('',()=>openTask(t),nameOf(t.c)+' '+t.k+' due '+fmt(t.z)+(t.done?', done':''));b.className=(t.k==='PDST06'?'k6':'k3')+(t.done?' dn2':'');b.append(nameOf(t.c),el('br'),t.k);e.appendChild(b)});g.appendChild(e)}
+ box.appendChild(g);box.appendChild(el('p','note','Each entry is the deadline. PDST33 uses the recert date on the client card. PDST06 uses the certification end. Tap one to open that client.'))}
+function gen(){try{renderAlerts()}catch(e){}try{renderDue()}catch(e){}const box=$('#notes');try{genInner()}catch(err){console.error(err);box.innerHTML='';const d=document.createElement('div');d.className='sec';d.innerHTML='<div class="hd"><b>This note could not be built</b></div><p></p>';d.querySelector('p').textContent='Something in this client\'s card or visit could not be read ('+(err&&err.message||err)+'). Check the dates on the client card and the visit date, then try again.';box.appendChild(d);lastSecs=[]}}
 function genInner(){const c=C(),box=$('#notes');if(!c){box.innerHTML='';return}autoPrev();const v=readVisit();R=rng(c.id+v.date+roll);
  const p=last(c,v.date);$('#prevbox').textContent=p?`Last visit ${fmt(p.date)}: ${tg(c).map(k=>`${TG[k].t} ${pv(p[k])?.txt||'—'}`).join(' · ')} · ${cue(p.cue)} cues. Notes use the evaluation as baseline.`:'No visits saved yet. Baseline comes from the evaluation numbers on the client card.';
  $('#dupe').textContent=c.visits.some(x=>x.date===v.date)?'A visit is already saved for this date. Saving will replace it.':'';
+ $('.acts').style.display=tab==='c'?'none':'';if(tab==='c'){lastSecs=[];$('#simbar').innerHTML='';renderCal(box);return}
  lastSecs=(tab==='f'?follow(c,v):tab==='e'?evaluation(c,v):tab==='r'?reassess(c,v):tab==='n'?narrative(c,v):tab==='g'?goals(c,v):situ(c,v)).map(([h,t])=>[h,personal(c,h,t)]);box.innerHTML='';
  const E=edits;lastSecs=lastSecs.map(([h,t])=>{const key=tab+'|'+h;return E[key]!=null?[h,tidy(E[key]),true]:[h,clean(para(t)),false]});
  const SM=simScan();lastSecs.forEach(([h,t,ed])=>{const key=tab+'|'+h;const d=document.createElement('div');d.className='sec';if(SM.map[h])d.dataset.sim=SM.map[h];d.innerHTML='<div class="hd"><b></b><span class="tags"></span><span class="btns"><button type="button" class="rs" hidden>Reset</button> <button type="button" class="cp">Copy</button></span></div><textarea class="ed" spellcheck="true"></textarea><p class="blk"></p>';
@@ -555,13 +610,14 @@ function save(c){persistLocal();if(!online)return;const body=JSON.parse(JSON.str
 function drop(id){delete store.clients[id];persistLocal();if(online)chain=chain.then(()=>db.collection('data/users/'+uid).doc(id).delete()).catch(()=>{})}
 
 $('#who').onchange=e=>{const to=e.target.value;if(to===cid)return;const go=()=>{cid=to;loadProfile();newVisit();renderHist();gen()};if(cardDirty()||visitDirty()){e.target.value=cid;discardAsk(()=>{e.target.value=to;go()})}else go()};
+$('#duebtn').onclick=()=>{document.querySelector('[data-t=c]').click();$('#out').scrollIntoView({block:'start'})};
 $('#revp').onclick=askRevert;$('#revo').onclick=askRevert;
 $('#newc').onclick=()=>{if(cardDirty()||visitDirty()){discardAsk(()=>$('#newc').onclick());return}const id='c'+Date.now();store.clients[id]={id,code:'',modes:[],routines:[],targets:[...DEF],bcue:'maximum',visits:[]};cid=id;renderAll();$('#prof').open=true;$('#orders').open=true;$('#p_code').focus()};
 $('#delc').onclick=e=>{const b=e.target;if(!b.dataset.k){b.dataset.k=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.k;b.textContent='Delete client'},3000);return}drop(cid);cid=null;if(!Object.keys(store.clients).length){const s=sample();store.clients[s.id]=s}renderAll();b.textContent='Delete client';delete b.dataset.k};
 function saveProfile(msg){readProfile();const c=C();if(!c.code){toast('Add a client code on the client card');$('#prof').open=true;return}delete c.sample;save(c);snapNow();renderWho();chips('v_acts',acts(c),got('v_acts'));renderHist();gen();toast(msg)}
 $('#savep').onclick=()=>saveProfile('Client card saved');
 $('#saveo').onclick=()=>saveProfile('Orders saved');
-$('#savev').onclick=e=>{const c=C(),v=readVisit();if(!v.date){toast('Pick a date');return}const pr=last(c,v.date);const ks=tg(c).filter(k=>v[k]);if(pr&&ks.length&&ks.every(k=>String(v[k]).replace(/\s*[a-z ]+$/i,'').replace(/\s/g,'')===String(pr[k]||'').replace(/\s*[a-z ]+$/i,'').replace(/\s/g,''))){blockSave(pr);return}const bad=tg(c).filter(k=>v[k]&&!pv(v[k]));if(bad.length){toast('Check: '+bad.map(k=>TG[k].t).join(', '));return}c.visits=c.visits.filter(x=>x.date!==v.date);c.visits.push(v);c.visits.sort((a,b)=>a.date<b.date?-1:1);if(c.visits.length>120)c.visits=c.visits.slice(-120);delete c.sample;save(c);snapNow();vsnap=visitSig();renderHist();gen();toast('Visit saved')};
+$('#savev').onclick=e=>{const c=C(),v=readVisit();if(!v.date){toast('Pick a date');return}const pr=last(c,v.date);const ks=tg(c).filter(k=>v[k]);if(pr&&ks.length&&ks.every(k=>String(v[k]).replace(/\s*[a-z ]+$/i,'').replace(/\s/g,'')===String(pr[k]||'').replace(/\s*[a-z ]+$/i,'').replace(/\s/g,''))){blockSave(pr);return}const bad=tg(c).filter(k=>v[k]&&!pv(v[k]));if(bad.length){toast('Check: '+bad.map(k=>TG[k].t).join(', '));return}c.visits=c.visits.filter(x=>x.date!==v.date);c.visits.push(v);c.visits.sort((a,b)=>a.date<b.date?-1:1);if(c.visits.length>120)c.visits=c.visits.slice(-120);delete c.sample;save(c);snapNow();vsnap=visitSig();renderHist();gen();toast('Visit saved');askDone(c,v)};
 ['v_safe','v_nomd'].forEach(i=>$('#'+i).onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');gen()});
 $('#clearv').onclick=()=>{newVisit();gen()};
 $('#reword').onclick=()=>{roll++;gen()};
