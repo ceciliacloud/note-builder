@@ -122,9 +122,18 @@ body.home.hcal #out{display:block;position:static;max-height:none}body.home.hcal
 #home h2{margin:22px 0 10px;display:flex;align-items:center;gap:10px}#home h2:first-child{margin-top:0}
 #home h2 .tyt{font-size:17px}#home h2 small{font-weight:400;font-size:14px;color:var(--mut)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
-.cards button{text-align:left;min-height:76px;border:2px solid var(--ty);border-left-width:10px;border-radius:10px;padding:10px 14px}
-.cards button b{display:block;font-size:20px;line-height:1.25;overflow-wrap:anywhere}.cards button span{font-size:14px;color:var(--mut)}
-.cards button:hover{background:var(--card)}
+.cards{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}
+.card{display:flex;flex-direction:column;border:2px solid var(--ty);border-left-width:10px;border-radius:10px;overflow:hidden;background:var(--chip)}
+.card button{border:0;border-radius:0;background:transparent}
+.card .open{flex:1;text-align:left;padding:10px 14px}.card .open:hover,.card .miss:hover{background:var(--card)}
+.card .open b{display:block;font-size:20px;line-height:1.25;overflow-wrap:anywhere}.card .open span{display:block;font-size:14px;color:var(--mut)}
+.card .open .tyt{display:inline-block;color:#fff;font-size:12px;padding:1px 8px;margin:4px 0}.card .open .pend{color:light-dark(#a84a12,#ffb27f);font-weight:700}
+.card .miss{border-top:1px solid var(--line);text-align:left;padding:6px 14px;font-size:14px}
+.card button:focus-visible{outline-offset:-3px}
+.mv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.mv .tx{flex:1;min-width:190px;font-size:14px;color:var(--mut)}.mv .tx b{display:block;font-size:15px;color:var(--ink)}.mv button{min-height:36px;padding:4px 10px;font-size:14px}
+#mbox{display:none;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:15px}#mbox button{margin-top:8px}
+#mdlg h3{margin:14px 0 6px}.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;color:var(--ink)}.ck input{width:22px;height:22px;min-height:0;margin:0;flex:none}
+#mdlg textarea{text-transform:uppercase}
 .setr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .setr .tx{flex:1;min-width:180px}.setr .tx b{display:block;font-size:18px}.setr .tx span{font-size:14px;color:var(--mut)}
 .chips button[hidden]{display:none}
@@ -137,7 +146,7 @@ body.nonarr .nar{display:none!important}
 #gbox .gr small{display:block;color:var(--mut);font-size:13px}#gbox .gr select{margin:0}
 </style></head><body class="nonarr">
 <header>
- <h1>Speech note builder <small style="font-size:14px">tablet version 11</small></h1>
+ <h1>Speech note builder <small style="font-size:14px">tablet version 12</small></h1>
  <p>Pick the client, enter today's trials, tap Copy for each PointCare field.</p>
  <div class="bar">
   <select id="who" aria-label="Client"></select>
@@ -236,8 +245,8 @@ body.nonarr .nar{display:none!important}
  <h3>Caregiver taught</h3><div class="chips" id="v_teach"></div>
  <details style="margin-top:12px"><summary>Reassessment and situational extras</summary>
   <div class="g">
-   <label>Missed visits<input id="v_missed" inputmode="numeric" placeholder="0"></label>
-   <label>Missed because<input id="v_missedwhy" placeholder="caregiver refusal"></label>
+   <label>Missed visits (blank = tracked for you)<input id="v_missed" inputmode="numeric" placeholder="0"></label>
+   <label>Missed because (blank = tracked for you)<input id="v_missedwhy" placeholder="tracked reasons"></label>
    <label>Physician name<input id="v_md" placeholder="optional"></label>
    <label>Rehabilitation potential<select id="v_rehab"><option value="">Automatic</option><option>good</option><option>fair to good</option><option>fair</option><option>poor</option></select></label>
   </div>
@@ -247,10 +256,12 @@ body.nonarr .nar{display:none!important}
   <label>Next visit focus (optional)<input id="v_next" placeholder="leave blank to auto-fill"></label>
   <label>Anything else (optional)<input id="v_note" placeholder="e.g. used new symbol for 'break'"></label>
  </div>
- <div class="row"><button class="pri" id="savev">Save visit</button><button id="clearv">Start new visit</button></div>
+ <div class="row"><button class="pri" id="savev">Save visit</button><button id="clearv">Start new visit</button><button id="missv" type="button">Mark missed visit</button></div>
 
  <h2 style="margin-top:28px">History</h2>
  <div class="scroll" id="histbox"><table><thead id="hhead"></thead><tbody id="hist"></tbody></table></div>
+ <h3>Missed visits</h3>
+ <div id="mlist"></div>
  <h3>Backup</h3>
  <p class="note">Download a backup file at the end of each day or week. Keep it in a private folder on your laptop.</p>
  <div class="row"><button class="pri" id="dlb">Download backup file</button><button id="rf">Restore from file</button><input type="file" id="rfile" accept=".json,.txt" hidden></div>
@@ -272,11 +283,18 @@ body.nonarr .nar{display:none!important}
  </div>
  <div class="row acts" style="margin:0 0 14px;padding-top:12px;border-top:1px solid var(--line)"><button class="act" id="reword">Reword</button><button class="act" id="all">Copy all</button><button class="act" id="dln">Download Today's Notes</button></div>
  <div id="simbar" role="alert"></div>
+ <div id="mbox"></div>
  <div id="gbox"></div>
  <div id="notes"></div>
 </section>
 </main>
 <dialog id="dlg"><h2>Restore backup</h2><p class="note">Paste the backup text. This replaces the clients on this page.</p><textarea id="rstxt" rows="8"></textarea><div class="row"><button class="pri" id="rsok">Restore</button><button id="rsno">Cancel</button></div></dialog>
+<dialog id="mdlg"><h2 id="mtitle"></h2>
+ <div id="mform"><label>Date missed<input type="date" id="m_date"></label><h3>Reason</h3><div class="chips"><button type="button" id="m_ref" aria-pressed="false">Caregiver refused</button></div>
+ <label style="margin-top:8px">Or type another reason (finishes "due to...")<input id="m_why" autocomplete="off" placeholder="patient illness"></label>
+ <h3>What was done (tick only what happened)</h3><label class="ck"><input type="checkbox" id="m_off">Make-up visit offered</label><label class="ck"><input type="checkbox" id="m_md">Physician notified</label><label class="ck"><input type="checkbox" id="m_sch">Scheduler notified</label>
+ <p class="warn" id="m_err" role="alert"></p><div class="row"><button class="pri" type="button" id="m_save">Save missed visit</button><button type="button" id="m_no">Cancel</button></div></div>
+ <div id="mnote"><p class="note">Saved. Copy this into PointCare.</p><textarea id="m_txt" rows="5" aria-label="Missed visit note"></textarea><div class="row"><button class="pri" type="button" id="m_copy">Copy</button><button type="button" id="m_done">Done</button></div></div></dialog>
 <dialog id="wdlg"><h2 id="wtitle"></h2><div id="wbody"></div><div class="row" id="wbtns"></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -394,10 +412,14 @@ function renderBar(){const b=$('#cbar'),c=C();b.innerHTML='';if(!c)return;const 
 const titleOf=c=>{const n=(c.name||'').trim(),k=(c.code||'').trim();return n&&k&&n.toLowerCase()!==k.toLowerCase()?k+' · '+n:k||n||'New client'};
 const byCode=(a,b)=>(a.code||'').localeCompare(b.code||'');
 function renderHome(){const h=$('#home'),mk=(g,cl,x)=>{const e=document.createElement(g);if(cl)e.className=cl;if(x!=null)e.textContent=x;return e};h.innerHTML='';const all=Object.values(store.clients).sort(byCode),un=all.filter(c=>!tyOf(c));
- const lastV=c=>{const p=last(c,'9999-12-31');return p?'Last visit '+fmt(p.date):'No visits saved yet'};
  if(un.length){h.append(mk('h2','','Confirm communication type ('+un.length+')'),mk('p','note','One time per client. The filled button is a suggestion based on the client card. Tap the right one.'));
   un.forEach(c=>{const d=mk('div','setr'),x=mk('div','tx');x.append(mk('b','',titleOf(c)),mk('span','',(c.modes||[]).length?'Card says: '+c.modes.join(', '):'The card does not say how this child communicates'));const y=mk('div','tyb');typeBtns(y,c,k=>setType(c,k));const o=mk('button','','Open');o.type='button';o.setAttribute('aria-label','Open '+titleOf(c));o.onclick=()=>openClient(c.id);d.append(x,y,o);h.appendChild(d)})}
- Object.keys(TY).forEach(k=>{const L=all.filter(c=>c.ctype===k);if(!L.length)return;const t=mk('h2','ty-'+k);t.append(mk('span','tyt',TY[k]),mk('small','',L.length+(L.length>1?' clients':' client')));const g=mk('div','cards ty-'+k);L.forEach(c=>{const b=mk('button');b.type='button';b.append(mk('b','',titleOf(c)),mk('span','',lastV(c)));b.onclick=()=>openClient(c.id);g.appendChild(b)});h.append(t,g)});
+ const T=today(),W=wkS(T),seen=c=>{const p=last(c,addD(T,1));return p?p.date:''},G=[['No visits saved yet',[]],['Over a week ago',[]],['Last week',[]],['Earlier this week',[]],['Seen today',[]]];
+ all.filter(tyOf).sort((a,b)=>seen(a)<seen(b)?-1:seen(a)>seen(b)?1:byCode(a,b)).forEach(c=>{const d=seen(c);G[!d?0:d===T?4:d>=W?3:dayDiff(d,T)<=7?2:1][1].push(c)});
+ G.forEach(([name,L])=>{if(!L.length)return;const t=mk('h2');t.append(name,mk('small','',L.length+(L.length>1?' clients':' client')));const g=mk('div','cards');
+  L.forEach(c=>{const d=seen(c),n=d?dayDiff(d,T):0,x=mk('div','card ty-'+c.ctype),b=mk('button','open');b.type='button';b.append(mk('b','',titleOf(c)),mk('span','tyt',TY[c.ctype]),mk('span','',d?'Last visit '+fmt(d)+(n>0?' · '+n+(n>1?' days ago':' day ago'):' · today'):'No visits saved yet'));
+   missL(c).filter(m=>!m.made&&m.d>=W).forEach(m=>b.appendChild(mk('span','pend','Missed '+fmt(m.d)+(T<wkE(T)?' · make up by '+fmt(wkE(T)):''))));
+   b.onclick=()=>openClient(c.id);const q=mk('button','miss','Mark missed visit');q.type='button';q.setAttribute('aria-label','Mark a missed visit for '+titleOf(c));q.onclick=()=>openMiss(c);x.append(b,q);g.appendChild(x)});h.append(t,g)});
  const w=mk('div','row');w.style.margin='28px 0 40px';[['Download backup file','dlb'],['Restore from file','rf'],['Paste backup text','rs']].forEach(([x,id])=>{const b=mk('button','',x);b.type='button';b.onclick=()=>$('#'+id).click();w.appendChild(b)});h.appendChild(w)}
 function setTab(t){tab=t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===t))}
 function openClient(id){if(!C()&&tab==='c')setTab('f');cid=id;$('#who').value=id;loadProfile();newVisit();renderHist();gen();scrollTo({top:0})}
@@ -475,8 +497,52 @@ function follow(c,v){const p=last(c,v.date),b=base(c),A=v.acts.length?list(v.act
   `patient is ${progWord(g)} toward goals since evaluation, now requiring ${cue(v.cue)} cues (evaluation: ${b.cue}).${(()=>{const q=sinceLast(c,v);return q?' '+q:''})()}${imp.length?` remaining impairments: ${list(imp)}.`:''} rehabilitation potential: ${v.rehab||(g!=null&&g>=20?'good':'fair to good')}, supported by ${pick(['measurable gains','response to modeling and visual supports','consistent participation'])} and ${v.cg==='cg'?'an engaged caregiver':'support in the home'}. ${aac(c)?'skilled speech therapy is needed to adjust device vocabulary, fade cues, and train the caregiver.':'skilled speech therapy is required to adjust targets, modify cueing, and coach the caregiver.'}`],
  ['Therapy Assess/Plan · Plan',`continue speech therapy per plan of care. next visit: ${nextFocus(c,v)}`]]}
 
-function visitsLine(c,v){const n=c.visits.filter(x=>x.date<=v.date).length+(c.visits.some(x=>x.date===v.date)?0:1);const tot=(+c.pw||0)*(+c.wk||0);const m=+v.missed||0;
- return `visits completed: ${n}. visits remaining: ${tot?Math.max(tot-n-m,0):'__'}.${TB}total visits ordered: ${tot||'__'} (${c.pw||'__'} visits per week for ${c.wk||'__'} weeks). certification period: ${fmt(gd(c,v).cs)} to ${fmt(gd(c,v).ce)}.${TB}${m?`missed visits: ${m} due to ${v.missedwhy||'__________'}. physician and scheduler notified.`:'no missed visits.'}`}
+/* Missed visits: c.missed = [{d,why,off,md,sch,made}]. One made up in the same Sunday-Saturday week stops counting. */
+const REF='caregiver refusal';
+const wkS=d=>addD(d,-new Date(d+'T12:00:00').getDay()),wkE=d=>addD(wkS(d),6);
+const missL=c=>[...(c.missed||[])].filter(m=>m&&isD(m.d)).sort((a,b)=>a.d<b.d?-1:1);
+const perS=(c,v)=>okD(c.cs)||okD(c.ev)?gd(c,v).cs:'';
+const missIn=(c,v)=>{const a=perS(c,v);return missL(c).filter(m=>!m.made&&m.d>=a&&m.d<=v.date)};
+const missN=(c,v)=>String(v.missed||'').trim()!==''?+v.missed||0:missIn(c,v).length;
+function missWhy(L){const by={};L.forEach(m=>(by[m.why]=by[m.why]||[]).push(fmt(m.d)));const k=Object.keys(by);return k.length===1?`${L.length} due to ${k[0]} (${list(by[k[0]])})`:`${L.length} (${k.map(w=>w+' on '+list(by[w])).join('; ')})`}
+function missLine(c,v){const n=missN(c,v),L=missIn(c,v),typed=String(v.missed||'').trim()!==''&&n!==L.length;if(!n)return'no missed visits.';
+ if(typed||v.missedwhy)return `missed visits: ${n} due to ${v.missedwhy||[...new Set(L.map(m=>m.why))].join(' and ')||'__________'}. physician and scheduler notified.`;
+ const md=L.every(m=>m.md),sch=L.every(m=>m.sch);return `missed visits: ${missWhy(L)}.${md||sch?' '+list([md?'physician':'',sch?'scheduler':''])+' notified.':''}`}
+const phys=v=>v&&v.md?'dr. '+v.md.replace(/^dr\.?\s*/i,''):'the physician';
+function missNote(c,m,md){return `${fullN(c)?'patient ':''}missed speech therapy visit on ${fmt(m.d)} due to ${m.why}.${m.off&&!m.made?' make-up visit offered.':''}${m.made?` make-up visit completed on ${fmt(m.made)}.`:''}${m.md||m.sch?' '+list([m.md?md.replace(/^the /,''):'',m.sch?'scheduler':''])+' notified.':''}`}
+const missTxt=(c,m)=>clean(para(personal(c,'Missed visit',missNote(c,m,phys(last(c,'9999-12-31'))))));
+let mc=null;
+const cardBusy=c=>{if(c.id===cid&&cardDirty()){toast('Save or revert your client card changes first');return true}return false};
+function saveMiss(c,L){c.missed=L;save(c);if(c.id===cid)snapNow();gen()}
+function openMiss(c){if(cardBusy(c))return;mc=c;$('#mtitle').textContent='Missed visit: '+nameOf(c);$('#mform').style.display='';$('#mnote').style.display='none';$('#m_date').value=today();$('#m_date').max=today();$('#m_ref').setAttribute('aria-pressed','false');$('#m_why').value='';['off','md','sch'].forEach(k=>$('#m_'+k).checked=false);$('#m_err').textContent='';$('#mdlg').showModal()}
+function showNote(c,m,saved){$('#mtitle').textContent='Missed visit: '+nameOf(c);$('#mform').style.display='none';$('#mnote').style.display='';$('#mnote .note').textContent=(saved?'Saved. ':'')+'Copy this into PointCare.';$('#m_txt').value=missTxt(c,m);if(!$('#mdlg').open)$('#mdlg').showModal()}
+$('#m_ref').onclick=()=>{const b=$('#m_ref'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);if(on)$('#m_why').value=''};
+$('#m_why').addEventListener('input',()=>{if($('#m_why').value.trim())$('#m_ref').setAttribute('aria-pressed','false')});
+$('#m_no').onclick=$('#m_done').onclick=()=>$('#mdlg').close();
+$('#m_copy').onclick=()=>{const t=$('#m_txt');copyIn(clean(t.value),t)};
+function copyIn(t,el){const ok=()=>{$('#m_copy').textContent='Copied';setTimeout(()=>$('#m_copy').textContent='Copy',1600)};navigator.clipboard.writeText(t).then(ok,()=>{el.select();try{if(document.execCommand('copy'))ok()}catch(e){}})}
+$('#m_save').onclick=()=>{const c=mc,d=$('#m_date').value,w=$('#m_ref').getAttribute('aria-pressed')==='true'?REF:$('#m_why').value.trim().replace(/^due to\s+/i,'').replace(/[.\s]+$/,''),err=x=>$('#m_err').textContent=x;
+ if(!isD(d)||d>today())return err('Pick the date of the missed visit. It cannot be in the future.');if(!w)return err('Pick or type a reason.');
+ if(c.visits.some(v=>v.date===d))return err('A completed visit is already saved for '+fmt(d)+'. Check the date, or remove that visit first.');
+ if((c.missed||[]).some(m=>m.d===d))return err(fmt(d)+' is already marked missed for this client.');
+ const m={d,why:w,off:$('#m_off').checked,md:$('#m_md').checked,sch:$('#m_sch').checked,made:''};saveMiss(c,[...missL(c),m]);showNote(c,m,true)};
+function askMade(c,m){if(cardBusy(c))return;const a=wkS(m.d),z=wkE(m.d),mx=z<today()?z:today();
+ ask('Mark made up?',['Missed '+fmt(m.d)+'. The make-up has to be in the same week: Sunday '+fmt(a)+' to Saturday '+fmt(z)+'.'],[['Save make-up','pri',()=>{const d=$('#mk_d').value;if(!isD(d)||d<a||d>mx||d===m.d){toast('That date is not in the same week, so it still counts as missed. Pick a date from '+fmt(a)+' to '+fmt(mx)+'.');return}m.made=d;saveMiss(c,missL(c));toast(c.visits.some(v=>v.date===d)?'Marked made up':'Marked made up. No visit is saved for '+fmt(d)+' yet.')}],['Cancel','',null]]);
+ const l=document.createElement('label');l.textContent='Make-up date';const i=document.createElement('input');i.type='date';i.id='mk_d';i.min=a;i.max=mx;const v=c.visits.find(v=>v.date>m.d&&v.date<=z);i.value=v?v.date:'';l.appendChild(i);$('#wbody').appendChild(l)}
+function renderMiss(){const b=$('#mlist'),c=C(),x=$('#mbox');b.innerHTML='';x.innerHTML='';x.style.display='none';if(!c)return;const L=missL(c).reverse(),mk=(g,cl,t)=>{const e=document.createElement(g);if(cl)e.className=cl;if(t!=null)e.textContent=t;return e},bt=(t,f)=>{const e=mk('button','',t);e.type='button';e.onclick=f;return e};
+ if(!L.length)b.appendChild(mk('p','note','None marked.'));
+ L.forEach(m=>{const d=mk('div','mv'),t=mk('div','tx');t.append(mk('b','',fmt(m.d)+(m.made?' · made up '+fmt(m.made):' · missed')),m.why);d.append(t,bt('Note',()=>showNote(c,m)));
+  if(m.made)d.appendChild(bt('Undo made up',()=>{if(cardBusy(c))return;m.made='';saveMiss(c,missL(c))}));else d.appendChild(bt('Made up',()=>askMade(c,m)));
+  const rm=bt('Remove',()=>{if(rm.dataset.k){if(cardBusy(c))return;saveMiss(c,missL(c).filter(q=>q.d!==m.d))}else{rm.dataset.k=1;rm.textContent='Sure?';setTimeout(()=>{delete rm.dataset.k;rm.textContent='Remove'},3000)}});d.appendChild(rm);b.appendChild(d)});
+ const v=readVisit();if(!isD(v.date))return;const I=missIn(c,v);$('#v_missed').placeholder=String(I.length);
+ if(tab==='r'||tab==='e'){x.style.display='block';const a=perS(c,v);x.append(mk('b','','Missed visits this certification: '+missN(c,v)),mk('div','note',(I.length?I.map(m=>fmt(m.d)+' '+m.why).join(' · ')+'. ':'')+(a?'Counted from '+fmt(a)+'. ':'')+(tab==='e'?'If there are any, a section is added at the end of this note.':'')),bt('Add a missed visit',()=>openMiss(c)))}}
+function afterSave(c,v,isNew){const done=()=>askDone(c,v),same=(c.missed||[]).find(m=>m.d===v.date);
+ if(same){ask('This date is marked missed',['You saved a completed visit for '+fmt(v.date)+', but that date is also marked as a missed visit.'],[['Remove the missed mark','pri',()=>{saveMiss(c,missL(c).filter(m=>m!==same));done()}],['Keep it','',done]]);return}
+ const p=isNew&&missL(c).find(m=>!m.made&&m.d<v.date&&v.date<=wkE(m.d));
+ if(p){ask('Was this a make-up visit?',[nameOf(c)+' missed '+fmt(p.d)+' this same week.','If the visit on '+fmt(v.date)+' made it up, it will no longer count as missed.'],[['Yes, it was the make-up','pri',()=>{p.made=v.date;saveMiss(c,missL(c));toast('Marked made up');done()}],['No, regular visit','',done]]);return}
+ done()}
+function visitsLine(c,v){const a=perS(c,v),n=c.visits.filter(x=>x.date>=a&&x.date<=v.date).length+(c.visits.some(x=>x.date===v.date)?0:1);const tot=(+c.pw||0)*(+c.wk||0);const m=missN(c,v);
+ return `visits completed: ${n}. visits remaining: ${tot?Math.max(tot-n-m,0):'__'}.${TB}total visits ordered: ${tot||'__'} (${c.pw||'__'} visits per week for ${c.wk||'__'} weeks). certification period: ${fmt(gd(c,v).cs)} to ${fmt(gd(c,v).ce)}.${TB}${missLine(c,v)}`}
 
 function tmText(c,v){const b=base(c),ap=avgPair(c,b,v),g=ap?ap.n-ap.e:null;return `same informal measures as evaluation (same probes and routines), in patient's home language${c.lang?' ('+c.lang+')':''}.${c.probes?'\nprobes: '+c.probes+'.':''}\n${tg(c).map(k=>`${TG[k].t.toLowerCase()}: evaluation ${pv(b[k])?.txt||'__/__'} → today ${pv(v[k])?.txt||'__/__'}`).join('\n')}\ncues: evaluation ${b.cue} → today ${cue(v.cue)}\nresult: ${g==null?'__________':g>=5?'improved':g<=-5?'declined':'unchanged'}. testing conditions same as evaluation.`}
 /* Recert goal results against the short-term goals (80% with moderate cues). v.gm holds the therapist's own choices. */
@@ -519,7 +585,7 @@ function narrative(c,v){const b=base(c),T=tg(c),G0=gd(c,v),dE=dayDiff(v.date||to
   const dec=isEval||isFu?[]:T.filter(k=>{const x=pv(v[k]),y=pv(b[k]);return x&&y&&y.pct-x.pct>=5}).map(k=>TG[k].t.toLowerCase());
  const fuProg=T.filter(k=>pv(v[k])).map(k=>{const x=pv(v[k]),ref=pl&&pv(pl[k])?pv(pl[k]):pv(b[k]),lab=pl&&pv(pl[k])?'last visit':'evaluation';return `${TG[k].t.toLowerCase()}: ${x.txt}${ref?`, ${x.pct>ref.pct?'up from':x.pct<ref.pct?'down from':'same as'} ${ref.txt} at ${lab}`:''}.`}).join(TB)+`${TB}cues: ${cue(v.cue)}${pl?` (last visit: ${cue(pl.cue)})`:''}.`+(()=>{const q=sinceLast(c,v);return q?TB+q.charAt(0).toUpperCase()+q.slice(1):''})();
  const prog=isFu?fuProg:isEval?T.map(k=>`${TG[k].t.toLowerCase()}: baseline ${pv(v[k])?.txt||pv(b[k])?.txt||'__/__'}.`).join(TB)+`${TB}cues: ${cue(v.cue)}. goals established to reduce cues and increase accuracy across daily routines.`
-  :tmText(c,v).replace(/\n/g,TB)+(dec.length?`${TB}decline in ${list(dec)} is likely related to ${+v.missed?v.missed+' missed visit'+(+v.missed>1?'s':''):'__________ (illness / missed visits / increased behaviors / device unavailable / change in routine)'}. plan modified to __________ to address this.`:'');
+  :tmText(c,v).replace(/\n/g,TB)+(dec.length?`${TB}decline in ${list(dec)} is likely related to ${missN(c,v)?missN(c,v)+' missed visit'+(missN(c,v)>1?'s':''):'__________ (illness / missed visits / increased behaviors / device unavailable / change in routine)'}. plan modified to __________ to address this.`:'');
  const cgR=v.cg==='none'?`no adult was available during the session; home exercise program handout left for ${cgN(c)}.`:`${v.cg==='hha'?'home health aide':cgN(c)} was present${v.cg==='hha'?' and verbalized understanding':', verbalized understanding, and '+({ind:'carried out the strategies independently',cues:'return-demonstrated the strategies with 1-2 cues',max:'needed ongoing coaching to carry out the strategies',verbal:'will practice the strategies at home'}[v.demo])} (${list((v.teach.length?v.teach:[aac(c)?'aided language modeling on the device':verb(c)?'asking questions during reading':'offering 2 choices']).slice(0,2))}).`;
  const txt=`CLIENT NAME: ${fullN(c)||c.name||c.code||'__________'}${TB}DATE OF VISIT: ${fmt(v.date)}
 
@@ -563,7 +629,8 @@ function evaluation(c,v){const T=tg(c),b=base(c),src=k=>pv(v[k])?v:b;const sg=k=
  ['Therapy Subjective · Selected care pathway','st-p2 – cognitive-communication / language'],
  ['Therapy Subjective · Plan of care',`speech therapy ${c.pw||'__'} visits per week for ${c.wk||'__'} weeks.\ngoals: ${T.map(k=>`patient will ${sg(k)} in 8/10 opportunities (80%) with moderate cues by ${fmt(gd(c,v).ltg)}`).join('; ')}; caregiver will return-demonstrate home strategies in 4/5 opportunities (80%) with 1-2 cues by ${fmt(gd(c,v).ltg)}.\nplanned interventions: ${list(S)}${aac(c)?', communication device programming and training':''}, and caregiver training with a home exercise program.`],
  ['Therapy Assess/Plan · Assessment',`patient presents with speech-language deficits in ${imp||'__________'}. at evaluation, patient ${list(meas)} with ${cue(v.cue||b.cue)} cues, limiting ability to ${lim}. rehabilitation potential: ${v.rehab||(v.cg==='cg'?'good':'fair to good')}, based on response to ${list(S.slice(0,2))} during dynamic assessment${v.cg==='cg'?' and an engaged caregiver':''}. skilled speech therapy is needed to ${aac(c)?'establish functional use of the communication device, ':''}teach and progress targeted skills, systematically fade cues, and train the caregiver for carryover.`],
- ['Therapy Assess/Plan · Plan',`begin speech therapy ${c.pw||'__'} visits per week for ${c.wk||'__'} weeks per plan of care. next visit: ${nextFocus(c,v)}`]]}
+ ['Therapy Assess/Plan · Plan',`begin speech therapy ${c.pw||'__'} visits per week for ${c.wk||'__'} weeks per plan of care. next visit: ${nextFocus(c,v)}`],
+ ...(missN(c,v)?[['Visits this certification (completed and missed)',visitsLine(c,v)]]:[])]}
 
 function goals(c,v){const G=gd(c,v),sd=fmt(G.stg),ld=fmt(G.ltg),T=tg(c);const has=g=>T.some(k=>TG[k].g===g);const sg=k=>tx(c,TG[k].goal).replace(/ during structured tasks/,'');const grp=g=>list(T.filter(k=>TG[k].g===g).map(sg));
  const ord=[];if(has('Receptive'))ord.push('speech therapist to provide receptive language training to improve patient\'s ability to '+grp('Receptive')+', using visual supports, modeling, and cue fading.');
@@ -584,7 +651,7 @@ function goals(c,v){const G=gd(c,v),sd=fmt(G.stg),ld=fmt(G.ltg),T=tg(c);const ha
 
 function situ(c,v){const md=v.md?'dr. '+v.md.replace(/^dr\.?\s*/i,''):'the physician';return [
  ['Homebound status (Physical Assessment)',homebound(v)],
- ['Missed visit',`${fullN(c)?'patient ':''}missed speech therapy visit on ${fmt(v.date)} due to ${v.missedwhy||'caregiver refusal'}. make-up visit offered. ${md} and scheduler notified.`],
+ ['Missed visit',missL(c).some(m=>m.d===v.date)?missNote(c,missL(c).find(m=>m.d===v.date),md):`${fullN(c)?'patient ':''}missed speech therapy visit on ${fmt(v.date)} due to ${v.missedwhy||'caregiver refusal'}. make-up visit offered. ${md} and scheduler notified.`],
  ['Unable to reach physician',`speech therapist attempted to contact ${md}'s office on ${fmt(v.date)} regarding ${fullN(c)?"patient's":'the'} plan of care but was unable to reach the office or leave a message. scheduler notified. speech therapist will follow up.`],
  ['Patient fatigued or sleeping',`patient presented with fatigue, which limited attention and participation. speech therapist reviewed home exercise program and strategies with ${v.cg==='hha'?'home health aide':cgN(c)}, who verbalized understanding. continue plan of care.`],
  ['Caregiver not available to sign','parent/adult family member not available to sign at end of visit. only home health aide present.'],
@@ -682,7 +749,7 @@ function renderCal(box){const T=today(),A=allTasks(),el=(t,c,x)=>{const e=docume
  for(let d=1;d<=new Date(y,m,0,12).getDate();d++){const iso=calM+'-'+String(d).padStart(2,'0'),e=el('div','dy'+(iso===T?' now':''));e.appendChild(el('span','',d));
   A.filter(t=>t.z===iso).forEach(t=>{const b=btn('',()=>openTask(t),nameOf(t.c)+' '+kl(t.k)+' due '+fmt(t.z)+(t.done?', done':''));b.className=(t.k==='PDST06'?'k6':'k3')+(t.done?' dn2':'');b.append(nameOf(t.c),el('br'),t.k,el('br'),'('+KN[t.k]+')');e.appendChild(b)});g.appendChild(e)}
  box.appendChild(g);box.appendChild(el('p','note','Each entry is the deadline. PDST33 (recert) uses the recert date on the client card. PDST06 (re-eval) uses the certification end. Tap one to open that client.'))}
-function gen(){const none=!C();document.body.classList.toggle('home',none);document.body.classList.toggle('hcal',none&&tab==='c');if(none)renderHome();else{applyFit();renderBar()}try{renderAlerts()}catch(e){}try{renderDue()}catch(e){}const box=$('#notes');try{renderGoals(C(),C()&&readVisit())}catch(e){console.error(e)}try{genInner()}catch(err){console.error(err);box.innerHTML='';const d=document.createElement('div');d.className='sec';d.innerHTML='<div class="hd"><b>This note could not be built</b></div><p></p>';d.querySelector('p').textContent='Something in this client\'s card or visit could not be read ('+(err&&err.message||err)+'). Check the dates on the client card and the visit date, then try again.';box.appendChild(d);lastSecs=[]}}
+function gen(){const none=!C();document.body.classList.toggle('home',none);document.body.classList.toggle('hcal',none&&tab==='c');if(none)renderHome();else{applyFit();renderBar();try{renderMiss()}catch(e){console.error(e)}}try{renderAlerts()}catch(e){}try{renderDue()}catch(e){}const box=$('#notes');try{renderGoals(C(),C()&&readVisit())}catch(e){console.error(e)}try{genInner()}catch(err){console.error(err);box.innerHTML='';const d=document.createElement('div');d.className='sec';d.innerHTML='<div class="hd"><b>This note could not be built</b></div><p></p>';d.querySelector('p').textContent='Something in this client\'s card or visit could not be read ('+(err&&err.message||err)+'). Check the dates on the client card and the visit date, then try again.';box.appendChild(d);lastSecs=[]}}
 function genInner(){const c=C(),box=$('#notes');if(!c){box.innerHTML='';lastSecs=[];$('#simbar').innerHTML='';if(tab==='c'){$('.acts').style.display='none';renderCal(box)}return}autoPrev();const v=readVisit();R=rng(c.id+v.date+roll);
  const p=last(c,v.date);$('#prevbox').textContent=p?`Last visit ${fmt(p.date)}: ${tg(c).map(k=>`${TG[k].t} ${pv(p[k])?.txt||'—'}`).join(' · ')} · ${cue(p.cue)} cues. Notes use the evaluation as baseline.`:'No visits saved yet. Baseline comes from the evaluation numbers on the client card.';
  $('#dupe').textContent=c.visits.some(x=>x.date===v.date)?'A visit is already saved for this date. Saving will replace it.':'';
@@ -735,6 +802,7 @@ $('#who').onchange=e=>{const to=e.target.value;if(to===cid)return;if(!to){goHome
 function narr(on){document.body.classList.toggle('nonarr',!on);$('#nvbtn').textContent=on?'Hide narrative tab':'Show narrative tab';$('#nvtx').textContent=on?'The narrative tab is showing.':'The narrative tab is hidden. Nothing was deleted, and you can bring it back any time.';if(!on&&tab==='n'){setTab('f');gen()}}
 narr(lsGet('snb_narr')==='1');$('#nvbtn').onclick=()=>{const on=document.body.classList.contains('nonarr');lsSet('snb_narr',on?'1':'0');narr(on);toast(on?'Narrative tab is back':'Narrative tab hidden')};
 $('#allc').onclick=goHome;
+$('#missv').onclick=()=>{const c=C();if(!c.code){toast('Save the client card first');return}openMiss(c)};
 $('#ncbtn').onclick=()=>startCert(C());
 $('#duebtn').onclick=()=>{document.querySelector('[data-t=c]').click();$('#out').scrollIntoView({block:'start'})};
 $('#revp').onclick=askRevert;$('#revo').onclick=askRevert;
@@ -743,7 +811,7 @@ $('#delc').onclick=e=>{const b=e.target;if(!b.dataset.k){b.dataset.k=1;b.textCon
 function saveProfile(msg){readProfile();const c=C();if(!c.code){toast('Add a client code on the client card');$('#prof').open=true;return}delete c.sample;save(c);snapNow();renderWho();chips('v_acts',acts(c),got('v_acts'));renderHist();gen();toast(msg)}
 $('#savep').onclick=()=>saveProfile('Client card saved');
 $('#saveo').onclick=()=>saveProfile('Orders saved');
-$('#savev').onclick=e=>{const c=C(),v=readVisit();if(!v.date){toast('Pick a date');return}const pr=last(c,v.date);const ks=tg(c).filter(k=>v[k]);if(pr&&ks.length&&ks.every(k=>String(v[k]).replace(/\s*[a-z ]+$/i,'').replace(/\s/g,'')===String(pr[k]||'').replace(/\s*[a-z ]+$/i,'').replace(/\s/g,''))){blockSave(pr);return}const bad=tg(c).filter(k=>v[k]&&!pv(v[k]));if(bad.length){toast('Check: '+bad.map(k=>TG[k].t).join(', '));return}c.visits=c.visits.filter(x=>x.date!==v.date);c.visits.push(v);c.visits.sort((a,b)=>a.date<b.date?-1:1);if(c.visits.length>120)c.visits=c.visits.slice(-120);delete c.sample;save(c);snapNow();vsnap=visitSig();renderHist();gen();toast('Visit saved');askDone(c,v)};
+$('#savev').onclick=e=>{const c=C(),v=readVisit();if(!v.date){toast('Pick a date');return}const pr=last(c,v.date);const ks=tg(c).filter(k=>v[k]);if(pr&&ks.length&&ks.every(k=>String(v[k]).replace(/\s*[a-z ]+$/i,'').replace(/\s/g,'')===String(pr[k]||'').replace(/\s*[a-z ]+$/i,'').replace(/\s/g,''))){blockSave(pr);return}const bad=tg(c).filter(k=>v[k]&&!pv(v[k]));if(bad.length){toast('Check: '+bad.map(k=>TG[k].t).join(', '));return}const isNew=!c.visits.some(x=>x.date===v.date);c.visits=c.visits.filter(x=>x.date!==v.date);c.visits.push(v);c.visits.sort((a,b)=>a.date<b.date?-1:1);if(c.visits.length>120)c.visits=c.visits.slice(-120);delete c.sample;save(c);snapNow();vsnap=visitSig();renderHist();gen();toast('Visit saved');afterSave(c,v,isNew)};
 ['v_safe','v_nomd'].forEach(i=>$('#'+i).onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');gen()});
 $('#clearv').onclick=()=>{newVisit();gen()};
 $('#reword').onclick=()=>{roll++;gen()};
