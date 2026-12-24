@@ -131,9 +131,13 @@ body.home.hcal #out{display:block;position:static;max-height:none}body.home.hcal
 .chips button.mis{border:2px dashed var(--acc)}.chips button.mis::before{content:"\26A0\FE0E  "}
 .chips button.mis[aria-pressed=true]{background:#b45309;color:#fff}
 .showall{min-height:36px;margin-top:8px;padding:4px 12px;font-size:14px;border-style:dashed;color:var(--mut)}.showall[hidden]{display:none}
-</style></head><body>
+body.nonarr .nar{display:none!important}
+#gbox{display:none;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}#gbox h3{margin:0 0 4px}
+#gbox .gr{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,230px);gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px;color:var(--ink)}
+#gbox .gr small{display:block;color:var(--mut);font-size:13px}#gbox .gr select{margin:0}
+</style></head><body class="nonarr">
 <header>
- <h1>Speech note builder <small style="font-size:14px">tablet version 7</small></h1>
+ <h1>Speech note builder <small style="font-size:14px">tablet version 10</small></h1>
  <p>Pick the client, enter today's trials, tap Copy for each PointCare field.</p>
  <div class="bar">
   <select id="who" aria-label="Client"></select>
@@ -149,15 +153,17 @@ body.home.hcal #out{display:block;position:static;max-height:none}body.home.hcal
 <main>
 <section id="form">
  <details id="prof"><summary>Client card (fill once)</summary>
-  <p class="note">Use initials or a code only. No names, birthdates or addresses.</p>
+  <p class="note">Names are saved in this browser and in your backup files. No birthdates or addresses.</p>
   <div class="g">
    <label>Client code<input id="p_code" placeholder="e.g. JR-10"></label>
-   <label>Name in notes<input id="p_name" placeholder="first name"></label>
+   <label>First name<input id="p_name" autocomplete="off" placeholder="used in most notes"></label>
+   <label>Last name<input id="p_last" autocomplete="off" placeholder="for full name"></label>
    <label>Pronouns<select id="p_pro"><option value="">patient (no name)</option><option value="he">he/him</option><option value="she">she/her</option><option value="they">they/them</option></select></label>
    <label>Age<input id="p_age" inputmode="numeric"></label>
    <label>Caregiver<input id="p_cg" placeholder="mother, grandmother…"></label>
    <label>Home language<input id="p_lang" placeholder="English / Spanish"></label>
   </div>
+  <label style="margin-top:10px">Main diagnosis, exactly as it should read (blank = autism spectrum disorder (F84.0) with speech-language delays)<input id="p_mdx" autocomplete="off" placeholder="autism spectrum disorder (F84.0) with speech-language delays"></label>
   <h3>Communication type</h3><input type="hidden" id="p_ctype"><div class="tyb" id="p_type"></div>
   <p class="note">Tasks that don't fit the type are hidden. "Show all" brings them back.</p>
   <h3>How the child communicates</h3><div class="chips" id="p_modes"></div>
@@ -214,7 +220,7 @@ body.home.hcal #out{display:block;position:static;max-height:none}body.home.hcal
   <label>Mood<select id="v_mood"><option>alert</option><option>calm</option><option>tired</option><option>irritable</option></select></label>
   <label>Participation<select id="v_part"><option>good</option><option>fair</option><option>poor</option></select></label>
   <label>Cue level today<select id="v_cue"></select></label>
-  <label class="key">Visit type (narrative)<select id="v_ntype"><option value="auto">Automatic</option><option value="fu">Follow-up</option><option value="eval">Evaluation</option><option value="re">Reassessment</option></select></label>
+  <label class="key nar">Visit type (narrative)<select id="v_ntype"><option value="auto">Automatic</option><option value="fu">Follow-up</option><option value="eval">Evaluation</option><option value="re">Reassessment</option></select></label>
  </div>
  <p class="note">Type trials out of any number (3/5, 4/7, 6/10) or a percent (40). Leave a target blank if you didn't work on it.</p>
  <div class="data" id="v_data"></div>
@@ -228,14 +234,14 @@ body.home.hcal #out{display:block;position:static;max-height:none}body.home.hcal
   <label>Caregiver practice<select id="v_demo"><option value="cues">Did it with 1-2 cues</option><option value="ind">Did it on their own</option><option value="max">Needed a lot of coaching</option><option value="verbal">Said they understood</option></select></label>
  </div>
  <h3>Caregiver taught</h3><div class="chips" id="v_teach"></div>
- <details style="margin-top:12px"><summary>Reassessment, narrative and situational extras</summary>
+ <details style="margin-top:12px"><summary>Reassessment and situational extras</summary>
   <div class="g">
    <label>Missed visits<input id="v_missed" inputmode="numeric" placeholder="0"></label>
    <label>Missed because<input id="v_missedwhy" placeholder="caregiver refusal"></label>
    <label>Physician name<input id="v_md" placeholder="optional"></label>
    <label>Rehabilitation potential<select id="v_rehab"><option value="">Automatic</option><option>good</option><option>fair to good</option><option>fair</option><option>poor</option></select></label>
   </div>
-  <div class="chips" style="margin-top:10px"><button type="button" id="v_safe" aria-pressed="true">Safety statement in narrative</button><button type="button" id="v_nomd" aria-pressed="true">Could not reach physician</button></div>
+  <div class="chips nar" style="margin-top:10px"><button type="button" id="v_safe" aria-pressed="true">Safety statement in narrative</button><button type="button" id="v_nomd" aria-pressed="true">Could not reach physician</button></div>
  </details>
  <div class="g" style="margin-top:10px">
   <label>Next visit focus (optional)<input id="v_next" placeholder="leave blank to auto-fill"></label>
@@ -249,6 +255,9 @@ body.home.hcal #out{display:block;position:static;max-height:none}body.home.hcal
  <p class="note">Download a backup file at the end of each day or week. Keep it in a private folder on your laptop.</p>
  <div class="row"><button class="pri" id="dlb">Download backup file</button><button id="rf">Restore from file</button><input type="file" id="rfile" accept=".json,.txt" hidden></div>
  <div class="row"><button id="bk">Copy backup text</button><button id="rs">Paste backup text</button></div>
+ <h3>Narrative tab</h3>
+ <p class="note" id="nvtx"></p>
+ <div class="row" style="margin-top:0"><button type="button" id="nvbtn"></button></div>
 </section>
 
 <section id="out">
@@ -256,13 +265,14 @@ body.home.hcal #out{display:block;position:static;max-height:none}body.home.hcal
   <button role="tab" aria-selected="true" data-t="f">Follow-up (PDST11)</button>
   <button role="tab" aria-selected="false" data-t="e">Re-eval (PDST06)</button>
   <button role="tab" aria-selected="false" data-t="r">Recert (PDST33)</button>
-  <button role="tab" aria-selected="false" data-t="n">Narrative</button>
+  <button role="tab" class="nar" aria-selected="false" data-t="n">Narrative</button>
   <button role="tab" aria-selected="false" data-t="g">Goals</button>
   <button role="tab" aria-selected="false" data-t="s">Situational</button>
   <button role="tab" aria-selected="false" data-t="c">Calendar</button>
  </div>
  <div class="row acts" style="margin:0 0 14px;padding-top:12px;border-top:1px solid var(--line)"><button class="act" id="reword">Reword</button><button class="act" id="all">Copy all</button><button class="act" id="dln">Download Today's Notes</button></div>
  <div id="simbar" role="alert"></div>
+ <div id="gbox"></div>
  <div id="notes"></div>
 </section>
 </main>
@@ -351,7 +361,7 @@ const gotT=()=>[...document.querySelectorAll('#p_targets button[aria-pressed=tru
 ['p_bcue','v_cue'].forEach(i=>$('#'+i).innerHTML=LV.map(l=>`<option>${l}</option>`).join(''));
 
 const C=()=>store.clients[cid];
-const PF=['ctype','code','name','pro','age','cg','lang','int','dx','hb1','tdate','tevent','tevx','plof','probes','pw','wk','ev','cs','rd','ce','bacts','bcue'];
+const PF=['ctype','code','name','last','mdx','pro','age','cg','lang','int','dx','hb1','tdate','tevent','tevx','plof','probes','pw','wk','ev','cs','rd','ce','bacts','bcue'];
 const VF=['date','mood','part','cue','beh','cg','demo','next','note','missed','missedwhy','md','ntype','rehab'];
 const tg=c=>{const t=(c.targets&&c.targets.length?c.targets:DEF).filter(k=>TG[k]);return t.length?t:DEF};
 const acts=c=>[...(c.routines||[]),...(c.int||'').split(',').map(s=>s.trim()).filter(Boolean)];
@@ -400,10 +410,10 @@ function loadProfile(){const c=C();if(!c)return;PF.forEach(f=>$('#p_'+f).value=f
 function readProfile(){const c=C();PF.forEach(f=>c[f]=$('#p_'+f).value.trim());c.modes=got('p_modes');c.routines=got('p_routines');const t=gotT();if(t.length)c.targets=t;document.querySelectorAll('#p_base input').forEach(i=>{const u=document.querySelector('#p_base select[data-k="'+i.dataset.k+'"]')?.value||'';c['bu'+i.dataset.k]=u;c['b'+i.dataset.k]=comb(i.value,u)})}
 const comb=(val,u)=>{val=val.trim();return /^\d+\s*\/\s*\d+$/.test(val)&&u?val.replace(/\s/g,'')+' '+u:val};
 function last(c,before){return [...c.visits].filter(v=>v.date<before).sort((a,b)=>a.date<b.date?1:-1)[0]}
-function fillVisit(v){const c=C();edits={...(v.edits||{})};VF.forEach(f=>$('#v_'+f).value=f==='cue'?cue(v[f]):(v[f]??''));if(!v.ntype)$('#v_ntype').value='auto';$('#v_safe').setAttribute('aria-pressed',v.safe!==false);$('#v_nomd').setAttribute('aria-pressed',v.nomd!==false);dataInputs(v);chips('v_acts',acts(c),v.acts||[]);chips('v_strats',STRATS,v.strats||[]);chips('v_cues',CUES,v.cues||[]);chips('v_teach',TEACH,v.teach||[]);vsnap=visitSig()}
+function fillVisit(v){const c=C();edits={...(v.edits||{})};gmv={...(v.gm||{})};VF.forEach(f=>$('#v_'+f).value=f==='cue'?cue(v[f]):(v[f]??''));if(!v.ntype)$('#v_ntype').value='auto';$('#v_safe').setAttribute('aria-pressed',v.safe!==false);$('#v_nomd').setAttribute('aria-pressed',v.nomd!==false);dataInputs(v);chips('v_acts',acts(c),v.acts||[]);chips('v_strats',STRATS,v.strats||[]);chips('v_cues',CUES,v.cues||[]);chips('v_teach',TEACH,v.teach||[]);vsnap=visitSig()}
 let autoDate='';
-function newVisit(){autoDate=today();const c=C(),p=last(c,'9999');fillVisit(p?{...p,edits:{},date:today(),next:'',note:'',missed:'',missedwhy:'',mood:'alert',part:'good',beh:'none'}:{date:today(),cue:cue(c.bcue),mood:'alert',part:'good',beh:'none',cg:'cg',demo:'cues'})}
-function readVisit(){const v={};VF.forEach(f=>v[f]=$('#v_'+f).value.trim());document.querySelectorAll('#v_data input').forEach(i=>{const u=document.querySelector('#v_data select[data-k="'+i.dataset.k+'"]')?.value||'';v['u_'+i.dataset.k]=u;v[i.dataset.k]=comb(i.value,u)});v.acts=got('v_acts');v.strats=got('v_strats');v.cues=got('v_cues');v.teach=got('v_teach');v.edits={...edits};v.safe=$('#v_safe').getAttribute('aria-pressed')==='true';v.nomd=$('#v_nomd').getAttribute('aria-pressed')==='true';return v}
+function newVisit(){autoDate=today();const c=C(),p=last(c,'9999');fillVisit(p?{...p,edits:{},gm:{},date:today(),next:'',note:'',missed:'',missedwhy:'',mood:'alert',part:'good',beh:'none'}:{date:today(),cue:cue(c.bcue),mood:'alert',part:'good',beh:'none',cg:'cg',demo:'cues'})}
+function readVisit(){const v={};VF.forEach(f=>v[f]=$('#v_'+f).value.trim());document.querySelectorAll('#v_data input').forEach(i=>{const u=document.querySelector('#v_data select[data-k="'+i.dataset.k+'"]')?.value||'';v['u_'+i.dataset.k]=u;v[i.dataset.k]=comb(i.value,u)});v.acts=got('v_acts');v.strats=got('v_strats');v.cues=got('v_cues');v.teach=got('v_teach');v.edits={...edits};v.gm={...gmv};v.safe=$('#v_safe').getAttribute('aria-pressed')==='true';v.nomd=$('#v_nomd').getAttribute('aria-pressed')==='true';return v}
 
 function rng(seed){let h=1779033703^seed.length;for(const ch of seed)h=Math.imul(h^ch.charCodeAt(0),3432918353),h=h<<13|h>>>19;return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
 let R=Math.random;const pick=a=>a[Math.floor(R()*a.length)];
@@ -450,6 +460,14 @@ function visitsLine(c,v){const n=c.visits.filter(x=>x.date<=v.date).length+(c.vi
  return `visits completed: ${n}. visits remaining: ${tot?Math.max(tot-n-m,0):'__'}.${TB}total visits ordered: ${tot||'__'} (${c.pw||'__'} visits per week for ${c.wk||'__'} weeks). certification period: ${fmt(gd(c,v).cs)} to ${fmt(gd(c,v).ce)}.${TB}${m?`missed visits: ${m} due to ${v.missedwhy||'__________'}. physician and scheduler notified.`:'no missed visits.'}`}
 
 function tmText(c,v){const b=base(c),ap=avgPair(c,b,v),g=ap?ap.n-ap.e:null;return `same informal measures as evaluation (same probes and routines), in patient's home language${c.lang?' ('+c.lang+')':''}.${c.probes?'\nprobes: '+c.probes+'.':''}\n${tg(c).map(k=>`${TG[k].t.toLowerCase()}: evaluation ${pv(b[k])?.txt||'__/__'} → today ${pv(v[k])?.txt||'__/__'}`).join('\n')}\ncues: evaluation ${b.cue} → today ${cue(v.cue)}\nresult: ${g==null?'__________':g>=5?'improved':g<=-5?'declined':'unchanged'}. testing conditions same as evaluation.`}
+/* Recert goal results against the short-term goals (80% with moderate cues). v.gm holds the therapist's own choices. */
+const GR=['met','partially met','not met','not tested'];let gmv={};
+function autoGoal(c,v,k){const x=pv(v[k]),y=pv(c['b'+k]);if(!x)return'not tested';if(x.pct>=80&&LV.indexOf(cue(v.cue))>=LV.indexOf('moderate'))return'met';if(!y)return'';return x.pct-y.pct>=5?'partially met':'not met'}
+const goalRes=(c,v,k)=>(v.gm||{})[k]||autoGoal(c,v,k);
+function goalLine(c,v){const T=tg(c),by=q=>T.filter(k=>goalRes(c,v,k)===q),part=(l,q)=>{const a=by(q);return l+': '+a.length+(a.length?' ('+list(a.map(k=>TG[k].t.toLowerCase()))+')':'')+'.'},u=by('');
+ return ['goals '+part('met','met'),part('partially met','partially met'),part('not met','not met'),by('not tested').length?part('not tested','not tested'):'',u.length?'result for '+list(u.map(k=>TG[k].t.toLowerCase()))+': __________.':''].filter(Boolean).join(' ')}
+function renderGoals(c,v){const b=$('#gbox');b.innerHTML='';b.style.display=c&&tab==='r'?'block':'none';if(!c||tab!=='r')return;const h=document.createElement('h3');h.textContent='Goal results';const n=document.createElement('p');n.className='note';n.textContent='Suggested from the short-term goals: 80% with moderate cues or less. Change any that are not right.';b.append(h,n);
+ tg(c).forEach(k=>{const a=autoGoal(c,v,k),l=document.createElement('label');l.className='gr';const t=document.createElement('span');t.textContent=TG[k].t;const m=document.createElement('small');m.textContent='Evaluation '+(pv(c['b'+k])?.txt||'none')+' · today '+(pv(v[k])?.txt||'none');t.appendChild(m);const x=document.createElement('select');x.id='gm_'+k;[['','Suggested: '+(a||'needs your answer')],...GR.map(q=>[q,q[0].toUpperCase()+q.slice(1)])].forEach(([val,tx])=>{const o=document.createElement('option');o.value=val;o.textContent=tx;x.appendChild(o)});x.value=gmv[k]||'';x.onchange=()=>{if(x.value)gmv[k]=x.value;else delete gmv[k];gen()};l.append(t,x);b.appendChild(l)})}
 function reassess(c,v){const b=base(c),ap=avgPair(c,b,v),g=ap?ap.n-ap.e:null,na=avg(c,v);const st=counts(c,'strats').slice(0,3),beh=c.visits.filter(x=>x.beh&&x.beh!=='none').length,hha=c.visits.filter(x=>x.cg==='hha').length;
  const res=k=>{const x=pv(b[k]),y=pv(v[k]);if(!x||!y)return'__________';return y.pct-x.pct>=5?'improved':x.pct-y.pct>=5?'declined':'unchanged'};
  const nk=['labx','lab'].find(k=>tg(c).includes(k))||tg(c).find(k=>TG[k].g==='Expressive')||tg(c)[0];
@@ -460,10 +478,10 @@ function reassess(c,v){const b=base(c),ap=avgPair(c,b,v),g=ap?ap.n-ap.e:null,na=
  ['Therapy Subjective · Naming accuracy: evaluation compared with today',`evaluation: ${tx(c,TG[nk].p)} in ${pv(b[nk])?inT(pv(b[nk])):'__/__'} with ${b.cue} cues.\ntoday: ${pv(v[nk])?.txt||'__/__'} with ${cue(v.cue)} cues. result: ${res(nk)}.`],
  ['Therapy Subjective · Cueing level: evaluation compared with today',`at start of care, patient required ${b.cue} cues to complete targeted tasks. today, patient required ${cue(v.cue)} cues (${list(v.cues.length?v.cues:['gestural','visual'])}) for the same tasks.`],
  ['Therapy Subjective · Updated plan',plan],
- ['Therapy Assess/Plan · Summary of functional progress',`patient ${parts(c,v,b).join('; ')||'__________'}, with ${cue(v.cue)} cues (evaluation ${b.cue}). functionally, patient now ${pick(aac(c)?['requests "help" on the device during '+pick(acts(c).length?actsT(c):['a '+CUR]),'uses the device to request during '+pick(acts(c).length?actsT(c):['daily routines'])]:['follows familiar directions during '+pick(acts(c).length?actsT(c):['daily routines'])+' with a gesture','requests during '+pick(acts(c).length?actsT(c):['daily routines'])])}.\ngoals met: __. partially met: __. not met: __.`],
+ ['Therapy Assess/Plan · Summary of functional progress',`patient ${parts(c,v,b).join('; ')||'__________'}, with ${cue(v.cue)} cues (evaluation ${b.cue}). functionally, patient now ${pick(aac(c)?['requests "help" on the device during '+pick(acts(c).length?actsT(c):['a '+CUR]),'uses the device to request during '+pick(acts(c).length?actsT(c):['daily routines'])]:['follows familiar directions during '+pick(acts(c).length?actsT(c):['daily routines'])+' with a gesture','requests during '+pick(acts(c).length?actsT(c):['daily routines'])])}.\n${goalLine(c,v)}`],
  ['Therapy Assess/Plan · Effectiveness of plan',`plan is ${g!=null&&g>=10?'effective':'partially effective'}, shown by ${ap&&g>0?`gains from ${Math.round(ap.e)}% to ${Math.round(ap.n)}%`:'stable performance'} with cues now at ${cue(v.cue)} (evaluation: ${b.cue}). most effective strategies: ${list(st.length?st:['modeling','expectant time delay'])}.`],
- ['Therapy Assess/Plan · Variable factors',`response is affected by ${slist([beh?`attention and regulation (noted at ${beh} visit${beh>1?'s':''})`:'attention and regulation','difficulty with transitions','sensory needs',hha?`caregiver availability (home health aide only at ${hha} visit${hha>1?'s':''})`:'caregiver availability and carryover',aac(c)?'access to the communication device throughout the day':''])}.`],
- ['Therapy Assess/Plan · Impact of co-morbidities',`autism spectrum disorder (f84.0) with speech-language delays slows progress due to reduced joint attention, limited imitation, and sensory needs, requiring structured tasks, visual supports, and high repetition.${c.dx&&!/^none$/i.test(c.dx)?' other diagnoses ('+c.dx+') also affect attention and participation.':''}`],
+ ['Therapy Assess/Plan · Variable factors',`response is affected by ${slist([beh?`attention and regulation (noted at ${beh} visit${beh>1?'s':''})`:'attention and regulation','difficulty with transitions',mdx(c)?'':'sensory needs',hha?`caregiver availability (home health aide only at ${hha} visit${hha>1?'s':''})`:'caregiver availability and carryover',aac(c)?'access to the communication device throughout the day':''])}.`],
+ ['Therapy Assess/Plan · Impact of co-morbidities',`${mdx(c)?`patient's diagnosis of ${mdx(c)} slows progress due to __________`:'autism spectrum disorder (f84.0) with speech-language delays slows progress due to reduced joint attention, limited imitation, and sensory needs'}, requiring structured tasks, visual supports, and high repetition.${odx(c)?' other diagnoses ('+odx(c)+') also affect attention and participation.':''}`],
  ['Therapy Assess/Plan · Expectation of continued progress',`patient is expected to continue progressing, shown by ${ap&&g>0?`gains from ${Math.round(ap.e)}% to ${Math.round(ap.n)}%`:'emerging skills'} since evaluation, reduced cues, and consistent participation from ${cgN(c)}.`]];
  out.push(
  ['Therapy Assess/Plan · Objective outcome measurements/tools',`tools: caregiver interview, structured observation, criterion-referenced probes (same as evaluation), and dynamic assessment.\n${tg(c).map(k=>`${TG[k].t.toLowerCase()}: ${pv(v[k])?.txt||'__/__'}`).join(TB)}${TB}cues: ${cue(v.cue)}. participation: ${v.part}.`],
@@ -484,11 +502,11 @@ function narrative(c,v){const b=base(c),T=tg(c),G0=gd(c,v),dE=dayDiff(v.date||to
  const prog=isFu?fuProg:isEval?T.map(k=>`${TG[k].t.toLowerCase()}: baseline ${pv(v[k])?.txt||pv(b[k])?.txt||'__/__'}.`).join(TB)+`${TB}cues: ${cue(v.cue)}. goals established to reduce cues and increase accuracy across daily routines.`
   :tmText(c,v).replace(/\n/g,TB)+(dec.length?`${TB}decline in ${list(dec)} is likely related to ${+v.missed?v.missed+' missed visit'+(+v.missed>1?'s':''):'__________ (illness / missed visits / increased behaviors / device unavailable / change in routine)'}. plan modified to __________ to address this.`:'');
  const cgR=v.cg==='none'?`no adult was available during the session; home exercise program handout left for ${cgN(c)}.`:`${v.cg==='hha'?'home health aide':cgN(c)} was present${v.cg==='hha'?' and verbalized understanding':', verbalized understanding, and '+({ind:'carried out the strategies independently',cues:'return-demonstrated the strategies with 1-2 cues',max:'needed ongoing coaching to carry out the strategies',verbal:'will practice the strategies at home'}[v.demo])} (${list((v.teach.length?v.teach:[aac(c)?'aided language modeling on the device':verb(c)?'asking questions during reading':'offering 2 choices']).slice(0,2))}).`;
- const txt=`CLIENT NAME: ${c.name||c.code||'__________'}${TB}DATE OF VISIT: ${fmt(v.date)}
+ const txt=`CLIENT NAME: ${fullN(c)||c.name||c.code||'__________'}${TB}DATE OF VISIT: ${fmt(v.date)}
 
 PRIMARY GOAL OF CARE: improve ${grpN||'receptive and expressive'} skills so patient can ${list(T.slice(0,3).map(sg))} during daily routines at home${c.age&&+c.age>=5?' and at school':''}.
 
-REASON WHY SPECIFIC SKILLED SERVICES WERE PROVIDED ON TODAY'S VISIT, WHAT WAS DONE FOR THE PATIENT: ${isEval?'evaluation completed to establish baseline skills and a plan of care.':isFu?'follow-up visit completed to address goals per plan of care.':'reassessment completed to measure progress and update the plan of care.'} patient is ${c.age?(/^(8|11|18)$/.test(String(c.age).trim())?'an ':'a ')+String(c.age).trim()+'-year-old':'a ___-year-old'}${sex?' '+sex:''} with autism spectrum disorder (f84.0) and speech-language delays${c.dx&&!/^none$/i.test(c.dx)?' and '+c.dx:''}${modes?', who communicates using '+modes:''}${c.lang?'; '+c.lang+' spoken at home':''}. ${isFu?`speech therapist addressed ${list(T.map(k=>TG[k].t.toLowerCase()))} during ${A}, using ${list(Sx)}.`:`using ${isEval?'informal measures':'the same informal measures as the evaluation'} (caregiver interview, probes during ${A}, ${isEval?'a communication sample, ':''}and dynamic assessment), speech therapist assessed ${list(T.map(k=>TG[k].t.toLowerCase()))}.`}${v.note?' '+v.note+'.':''}
+REASON WHY SPECIFIC SKILLED SERVICES WERE PROVIDED ON TODAY'S VISIT, WHAT WAS DONE FOR THE PATIENT: ${isEval?'evaluation completed to establish baseline skills and a plan of care.':isFu?'follow-up visit completed to address goals per plan of care.':'reassessment completed to measure progress and update the plan of care.'} patient is ${c.age?(/^(8|11|18)$/.test(String(c.age).trim())?'an ':'a ')+String(c.age).trim()+'-year-old':'a ___-year-old'}${sex?' '+sex:''} with ${mdx(c)||'autism spectrum disorder (f84.0) and speech-language delays'}${odx(c)?' and '+odx(c):''}${modes?', who communicates using '+modes:''}${c.lang?'; '+c.lang+' spoken at home':''}. ${isFu?`speech therapist addressed ${list(T.map(k=>TG[k].t.toLowerCase()))} during ${A}, using ${list(Sx)}.`:`using ${isEval?'informal measures':'the same informal measures as the evaluation'} (caregiver interview, probes during ${A}, ${isEval?'a communication sample, ':''}and dynamic assessment), speech therapist assessed ${list(T.map(k=>TG[k].t.toLowerCase()))}.`}${v.note?' '+v.note+'.':''}
 
 WHY SKILLED CLINICIAN WAS REQUIRED ON TODAY'S VISIT: ${isFu?`a speech therapist was needed to provide ${list(Sx)}, analyze patient's responses and adjust cues and targets during the session, and train the caregiver. these services cannot be safely or effectively performed by an unskilled caregiver.`:`a speech therapist was needed to administer and interpret the measures, use dynamic assessment to identify which supports patient responds to best (${supports}), ${isEval?'establish measurable goals':'revise goals'} based on the results, and train the caregiver in strategies matched to patient's current level.`}
 
@@ -496,14 +514,14 @@ PATIENT'S RESPONSE TO SERVICES: patient was ${v.mood} and participation was ${v.
 
 PROGRESS TOWARDS GOALS:${TB}${prog}
 
-PLAN FOR NEXT VISIT: ${isFu?`continue speech therapy per plan of care. next visit: ${nextFocus(c,v).replace(/^\(1\) /,'').replace(/; \(\d\) /g,'; ')} home exercise program reviewed.`:`${isEval?'begin':'continue'} speech therapy ${c.pw||'__'} visits per week for ${c.wk||'__'} weeks per ${isEval?'':'updated '}plan of care. next visit: ${nextFocus(c,v).replace(/^\(1\) /,'').replace(/; \(\d\) /g,'; ')} home exercise program ${isEval?'issued':'updated'}. ${v.nomd?NOMD(phy):`${phy} office contacted regarding the ${isEval?'':'updated '}plan of care; scheduler notified.`}`}${v.safe?'\n\n'+SAFE.replace('patient',c.name||'patient'):''}`;
+PLAN FOR NEXT VISIT: ${isFu?`continue speech therapy per plan of care. next visit: ${nextFocus(c,v).replace(/^\(1\) /,'').replace(/; \(\d\) /g,'; ')} home exercise program reviewed.`:`${isEval?'begin':'continue'} speech therapy ${c.pw||'__'} visits per week for ${c.wk||'__'} weeks per ${isEval?'':'updated '}plan of care. next visit: ${nextFocus(c,v).replace(/^\(1\) /,'').replace(/; \(\d\) /g,'; ')} home exercise program ${isEval?'issued':'updated'}. ${v.nomd?NOMD(phy):`${phy} office contacted regarding the ${isEval?'':'updated '}plan of care; scheduler notified.`}`}${v.safe?'\n\n'+SAFE.replace('patient',firstN(c)||'patient'):''}`;
  return [['Narrative note ('+(isEval?'evaluation':isFu?'follow-up':'reassessment')+')',txt]]}
 
 const TEV={reg:'caregiver reported regression in communication skills',dev:'patient received a new communication device and was referred to establish its functional use',sch:'patient\'s school-based speech services ended',beh:'caregiver reported increased frustration behaviors related to communication breakdowns',new:'patient was referred for speech therapy following a new diagnosis',rec:'patient was recertified for continued speech therapy due to ongoing speech-language delays'};
 function evaluation(c,v){const T=tg(c),b=base(c),src=k=>pv(v[k])?v:b;const sg=k=>tx(c,TG[k].goal).replace(/ during structured tasks/,'');
  const modes=(c.modes||[]).length?list(c.modes.map(MN)):'__________';
  const imp=list(T.map(k=>impN(k)));
- const D=c.tdate||c.cs||c.ev;const dd=D?fmt(D):'___/___/___';const dxs='autism spectrum disorder (f84.0) with speech-language delays'+(c.dx&&!/^none$/i.test(c.dx)?' and '+c.dx:'');const inc=imp||'__________';
+ const D=c.tdate||c.cs||c.ev;const dd=D?fmt(D):'___/___/___';const dxs=(mdx(c)||'autism spectrum disorder (f84.0) with speech-language delays')+(odx(c)?' and '+odx(c):'');const inc=imp||'__________';
  const trig=c.tevx?`on ${dd}, ${c.tevx.replace(/\.$/,'')}, resulting in reduced functional communication, including ${inc}, limiting patient's ability to communicate needs and participate in daily routines.`
   :c.tevent==='new'?`on ${dd}, patient was diagnosed with ${dxs}, resulting in reduced functional communication, including ${inc}, and reduced ability to communicate needs and participate in daily routines.`
   :c.tevent==='rec'?`patient has a diagnosis of ${dxs} and was recertified for speech therapy on ${dd} due to ongoing deficits in ${inc}. without continued skilled services, a further decline in functional communication is expected.`
@@ -547,8 +565,8 @@ function goals(c,v){const G=gd(c,v),sd=fmt(G.stg),ld=fmt(G.ltg),T=tg(c);const ha
 
 function situ(c,v){const md=v.md?'dr. '+v.md.replace(/^dr\.?\s*/i,''):'the physician';return [
  ['Homebound status (Physical Assessment)',homebound(v)],
- ['Missed visit',`missed speech therapy visit on ${fmt(v.date)} due to ${v.missedwhy||'caregiver refusal'}. make-up visit offered. ${md} and scheduler notified.`],
- ['Unable to reach physician',`speech therapist attempted to contact ${md}'s office on ${fmt(v.date)} regarding the plan of care but was unable to reach the office or leave a message. scheduler notified. speech therapist will follow up.`],
+ ['Missed visit',`${fullN(c)?'patient ':''}missed speech therapy visit on ${fmt(v.date)} due to ${v.missedwhy||'caregiver refusal'}. make-up visit offered. ${md} and scheduler notified.`],
+ ['Unable to reach physician',`speech therapist attempted to contact ${md}'s office on ${fmt(v.date)} regarding ${fullN(c)?"patient's":'the'} plan of care but was unable to reach the office or leave a message. scheduler notified. speech therapist will follow up.`],
  ['Patient fatigued or sleeping',`patient presented with fatigue, which limited attention and participation. speech therapist reviewed home exercise program and strategies with ${v.cg==='hha'?'home health aide':cgN(c)}, who verbalized understanding. continue plan of care.`],
  ['Caregiver not available to sign','parent/adult family member not available to sign at end of visit. only home health aide present.'],
  ['Diet level (evaluation/reassessment)','7 – total oral diet with no restrictions.'],
@@ -645,7 +663,7 @@ function renderCal(box){const T=today(),A=allTasks(),el=(t,c,x)=>{const e=docume
  for(let d=1;d<=new Date(y,m,0,12).getDate();d++){const iso=calM+'-'+String(d).padStart(2,'0'),e=el('div','dy'+(iso===T?' now':''));e.appendChild(el('span','',d));
   A.filter(t=>t.z===iso).forEach(t=>{const b=btn('',()=>openTask(t),nameOf(t.c)+' '+kl(t.k)+' due '+fmt(t.z)+(t.done?', done':''));b.className=(t.k==='PDST06'?'k6':'k3')+(t.done?' dn2':'');b.append(nameOf(t.c),el('br'),t.k,el('br'),'('+KN[t.k]+')');e.appendChild(b)});g.appendChild(e)}
  box.appendChild(g);box.appendChild(el('p','note','Each entry is the deadline. PDST33 (recert) uses the recert date on the client card. PDST06 (re-eval) uses the certification end. Tap one to open that client.'))}
-function gen(){const none=!C();document.body.classList.toggle('home',none);document.body.classList.toggle('hcal',none&&tab==='c');if(none)renderHome();else{applyFit();renderBar()}try{renderAlerts()}catch(e){}try{renderDue()}catch(e){}const box=$('#notes');try{genInner()}catch(err){console.error(err);box.innerHTML='';const d=document.createElement('div');d.className='sec';d.innerHTML='<div class="hd"><b>This note could not be built</b></div><p></p>';d.querySelector('p').textContent='Something in this client\'s card or visit could not be read ('+(err&&err.message||err)+'). Check the dates on the client card and the visit date, then try again.';box.appendChild(d);lastSecs=[]}}
+function gen(){const none=!C();document.body.classList.toggle('home',none);document.body.classList.toggle('hcal',none&&tab==='c');if(none)renderHome();else{applyFit();renderBar()}try{renderAlerts()}catch(e){}try{renderDue()}catch(e){}const box=$('#notes');try{renderGoals(C(),C()&&readVisit())}catch(e){console.error(e)}try{genInner()}catch(err){console.error(err);box.innerHTML='';const d=document.createElement('div');d.className='sec';d.innerHTML='<div class="hd"><b>This note could not be built</b></div><p></p>';d.querySelector('p').textContent='Something in this client\'s card or visit could not be read ('+(err&&err.message||err)+'). Check the dates on the client card and the visit date, then try again.';box.appendChild(d);lastSecs=[]}}
 function genInner(){const c=C(),box=$('#notes');if(!c){box.innerHTML='';lastSecs=[];$('#simbar').innerHTML='';if(tab==='c'){$('.acts').style.display='none';renderCal(box)}return}autoPrev();const v=readVisit();R=rng(c.id+v.date+roll);
  const p=last(c,v.date);$('#prevbox').textContent=p?`Last visit ${fmt(p.date)}: ${tg(c).map(k=>`${TG[k].t} ${pv(p[k])?.txt||'—'}`).join(' · ')} · ${cue(p.cue)} cues. Notes use the evaluation as baseline.`:'No visits saved yet. Baseline comes from the evaluation numbers on the client card.';
  $('#dupe').textContent=c.visits.some(x=>x.date===v.date)?'A visit is already saved for this date. Saving will replace it.':'';
@@ -660,9 +678,16 @@ function genInner(){const c=C(),box=$('#notes');if(!c){box.innerHTML='';lastSecs
   rs.onclick=()=>{delete edits[key];gen()};d.querySelector('.cp').onclick=()=>guard([h],()=>copy(clean(ta.value)));box.appendChild(d);fit();mark()});renderSim(SM)}
 const PRO={he:['he','his','him'],she:['she','her','her'],they:['they','their','them']};
 const REL=/^(mother|father|mom|dad|grandmother|grandfather|grandma|grandpa|aunt|uncle|sister|brother|foster mother|foster father|stepmother|stepfather|guardian)$/i;
-function personal(c,h,t){const nm=(c.name||'').trim(),P=PRO[c.pro];if(!nm&&!P)return t;if(/Electronic visit|Caregiver not available/.test(h))return t;
- const all=/Goal|Order text/.test(h);let n=0;const N=nm||'patient';
- t=t.replace(/(?<!next )\bpatient's\b|(?<!next )\bpatient\b/g,m=>{const poss=m.endsWith("'s");n++;if(n===1||all||!P)return poss?N+"'s":N;return poss?P[1]:P[0]});
+/* First name in running text; full name once in the sections listed in FULLSEC and in the narrative's CLIENT NAME line. */
+const firstN=c=>{const n=(c.name||'').trim(),l=(c.last||'').trim();return l&&n.toLowerCase().endsWith(' '+l.toLowerCase())?n.slice(0,-l.length).trim():n};
+const fullN=c=>{const n=firstN(c),l=(c.last||'').trim();return n&&l?n+' '+l:''};
+/* Main diagnosis: blank means the autism wording. Other diagnoses are added unless the main one already says them. */
+const mdx=c=>(c.mdx||'').trim().replace(/[.\s]+$/,'');
+const odx=c=>{const d=(c.dx||'').trim();return !d||/^none$/i.test(d)||mdx(c).toLowerCase().includes(d.toLowerCase())?'':d};
+const FULLSEC=/Order text|Triggering event|Summary of functional progress|^Missed visit|^Unable to reach physician/;
+function personal(c,h,t){const nm=firstN(c),P=PRO[c.pro];if(!nm&&!P)return t;if(/Electronic visit|Caregiver not available/.test(h))return t;
+ const all=/Goal|Order text/.test(h);let n=0;const N=nm||'patient',F=FULLSEC.test(h)&&fullN(c);
+ t=t.replace(/(?<!next )\bpatient's\b|(?<!next )\bpatient\b/g,m=>{const poss=m.endsWith("'s");n++;if(n===1&&F)return poss?F+"'s":F;if(n===1||all||!P)return poss?N+"'s":N;return poss?P[1]:P[0]});
  if(P&&c.pro==='they')t=t.replace(/\bthey ((?:(?:still|now|also|currently|often|since|then) )*)(was|has|is|does|goes|[a-z]+s)\b/g,(m,adv,v)=>'they '+adv+({was:'were',has:'have',is:'are',does:'do',goes:'go'}[v]||(/(ss|us|is)$/.test(v)?v:/ies$/.test(v)?v.slice(0,-3)+'y':/(ch|sh|x|zz|ss)es$/.test(v)?v.slice(0,-2):v.slice(0,-1))));
  if(P&&REL.test((c.cg||'').trim())){const r=new RegExp('(^|[\\s.;(])('+c.cg.trim()+')\\b','gi');let k=0;t=t.replace(r,(m,a,b,off,str)=>{const bf=str.slice(0,off+a.length).trimEnd();if(k||!bf||/[.!?:]$/.test(bf))return m;k=1;return a+P[1]+' '+b})}
  return t}
@@ -687,6 +712,9 @@ function save(c){persistLocal();if(!online)return;const body=JSON.parse(JSON.str
 function drop(id){delete store.clients[id];persistLocal();if(online)chain=chain.then(()=>db.collection('data/users/'+uid).doc(id).delete()).catch(()=>{})}
 
 $('#who').onchange=e=>{const to=e.target.value;if(to===cid)return;if(!to){goHome();return}const go=()=>openClient(to);if(cardDirty()||visitDirty()){e.target.value=cid;discardAsk(()=>{e.target.value=to;go()})}else go()};
+/* Narrative tab is retired, not deleted: this switch shows or hides it on this device. */
+function narr(on){document.body.classList.toggle('nonarr',!on);$('#nvbtn').textContent=on?'Hide narrative tab':'Show narrative tab';$('#nvtx').textContent=on?'The narrative tab is showing.':'The narrative tab is hidden. Nothing was deleted, and you can bring it back any time.';if(!on&&tab==='n'){setTab('f');gen()}}
+narr(lsGet('snb_narr')==='1');$('#nvbtn').onclick=()=>{const on=document.body.classList.contains('nonarr');lsSet('snb_narr',on?'1':'0');narr(on);toast(on?'Narrative tab is back':'Narrative tab hidden')};
 $('#allc').onclick=goHome;
 $('#ncbtn').onclick=()=>startCert(C());
 $('#duebtn').onclick=()=>{document.querySelector('[data-t=c]').click();$('#out').scrollIntoView({block:'start'})};
