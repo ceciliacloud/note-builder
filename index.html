@@ -137,7 +137,7 @@ body.nonarr .nar{display:none!important}
 #gbox .gr small{display:block;color:var(--mut);font-size:13px}#gbox .gr select{margin:0}
 </style></head><body class="nonarr">
 <header>
- <h1>Speech note builder <small style="font-size:14px">tablet version 10</small></h1>
+ <h1>Speech note builder <small style="font-size:14px">tablet version 11</small></h1>
  <p>Pick the client, enter today's trials, tap Copy for each PointCare field.</p>
  <div class="bar">
   <select id="who" aria-label="Client"></select>
@@ -222,7 +222,7 @@ body.nonarr .nar{display:none!important}
   <label>Cue level today<select id="v_cue"></select></label>
   <label class="key nar">Visit type (narrative)<select id="v_ntype"><option value="auto">Automatic</option><option value="fu">Follow-up</option><option value="eval">Evaluation</option><option value="re">Reassessment</option></select></label>
  </div>
- <p class="note">Type trials out of any number (3/5, 4/7, 6/10) or a percent (40). Leave a target blank if you didn't work on it.</p>
+ <p class="note">Type only the numbers and the slash is added for you: 510 becomes 5/10. For a percent, choose "percent" in the menu under the box. Leave a target blank if you didn't work on it.</p>
  <div class="data" id="v_data"></div>
  <p class="warn" id="dupe"></p>
  <h3>Activities</h3><div class="chips" id="v_acts"></div>
@@ -347,8 +347,8 @@ const fmt=d=>{if(!isD(d))return'__/__';const[y,m,dd]=d.split('-');return `${+m}/
 const list=a=>{a=a.filter(Boolean);return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]};
 const slist=a=>{a=a.filter(Boolean);return a.length<2?(a[0]||''):a.slice(0,-1).join('; ')+'; and '+a[a.length-1]};
 const inT=p=>p.txt.includes('/')?p.txt:p.txt+' of trials';
-const UNITS=['trials','opportunities','attempts','questions','turns',''];
-const pv=s=>{s=String(s??'').trim();if(!s)return null;const m=s.match(/^(\d+)\s*\/\s*(\d+)\s*([a-z ]*)$/i);if(m){if(!+m[2]||+m[1]>+m[2])return null;const p=Math.round(m[1]/m[2]*100);const u=m[3].trim().toLowerCase();return{pct:p,txt:`${m[1]}/${m[2]} (${p}%)${u?' '+u:''}`}}const n=parseFloat(s);return isNaN(n)||n<0||n>100?null:{pct:Math.round(n),txt:Math.round(n)+'%'}};
+const UNITS=['trials','opportunities','attempts','questions','turns','percent',''];
+const pv=s=>{s=String(s??'').trim();if(!s)return null;const m=s.match(/^(\d+)\s*\/\s*(\d+)\s*([a-z ]*)$/i);if(m){if(!+m[2]||+m[1]>+m[2])return null;const p=Math.round(m[1]/m[2]*100);const u=m[3].trim().toLowerCase();return{pct:p,txt:`${m[1]}/${m[2]} (${p}%)${u?' '+u:''}`}}if(/[\/_]/.test(s))return null;const n=parseFloat(s);return isNaN(n)||n<0||n>100?null:{pct:Math.round(n),txt:Math.round(n)+'%'}};
 let store={clients:{}},cid=null,tab='f',roll=0,db=null,uid=null,online=false,chain=Promise.resolve(),lastSecs=[],edits={};
 
 function sample(){return{id:'c'+Date.now(),sample:true,code:'Sample JR',ctype:'n',age:'10',cg:'mother',lang:'English',modes:[DEV,'gestures'],routines:['shared reading','turn-taking game','tabletop task',CUR],int:'animal books, UNO',dx:'',probes:'',targets:['dir','core','req'],pw:'2',wk:'8',ev:'2026-10-06',cs:'2026-09-30',ce:'2026-11-28',stg:'2026-11-06',ltg:'2026-11-28',bdir:'2/10',bcore:'1/10',breq:'1/10',bacts:'6',bcue:'maximum',visits:[
@@ -402,9 +402,28 @@ function renderHome(){const h=$('#home'),mk=(g,cl,x)=>{const e=document.createEl
 function setTab(t){tab=t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===t))}
 function openClient(id){if(!C()&&tab==='c')setTab('f');cid=id;$('#who').value=id;loadProfile();newVisit();renderHist();gen();scrollTo({top:0})}
 function goHome(){const go=()=>{cid=null;setTab('f');Object.values(store.clients).forEach(c=>{if(!c.code&&!c.name&&!(c.visits||[]).length)delete store.clients[c.id]});if(!Object.keys(store.clients).length){const s=sample();store.clients[s.id]=s}renderAll();scrollTo({top:0})};if(cardDirty()||visitDirty()){$('#who').value=cid;discardAsk(go)}else go()}
+/* Trial boxes: digits only, slash added. 5 shows 5/__, 510 shows 5/10, 1010 shows 10/10. Typing / fixes where the split goes. */
+function splitT(d,lock){if(!d)return'';if(lock&&d.length>=lock)return d.slice(0,lock)+'/'+(d.slice(lock)||'__');let part='';
+ for(let n=1;n<=Math.min(2,d.length-1);n++){const a=d.slice(0,n),b=d.slice(n);if(b[0]==='0'||b.length>2||(n===2&&a[0]==='0'))continue;if(+a<=+b)return a+'/'+b;part=a+'/'+b}
+ return part||d+'/__'}
+function trialBox(i,u){const caret=()=>{const p=i.value.indexOf('_');if(p>-1)try{i.setSelectionRange(p,p)}catch(e){}};let was=i.value,lock=0;
+ const put=x=>{i.value=was=x;caret()};
+ const fire=()=>i.dispatchEvent(new Event('input',{bubbles:true}));
+ i.addEventListener('input',e=>{const x=i.value;if(x===was)return;const old=was,del=/^delete/.test(e.inputType||'');
+  if(x.includes('%')){lock=0;u.value='percent';put(x.replace(/[^\d.%]/g,''));return}
+  if(u.value==='percent'&&!x.includes('/')&&!x.includes('_')&&!(+x>100)){was=x;return}
+  if(u.value==='percent')u.value='trials';
+  const at=i.selectionStart,tail=at==null?'':x.slice(at).replace(/\D/g,'');if(tail){was=x;lock=0;return}
+  let d=x.replace(/\D/g,'');const od=old.replace(/\D/g,'');if(del&&d===od)d=d.slice(0,-1);
+  if(e.data==='/'||e.data==='.'||e.data===' '||(!e.inputType&&/^\d+\/\d+$/.test(x)))lock=e.data?d.length:x.indexOf('/');
+  else if(d.length<lock||(lock&&d.slice(0,lock)!==od.slice(0,lock)))lock=0;
+  put(splitT(d.slice(0,6),lock))});
+ i.addEventListener('focus',()=>setTimeout(()=>{if(i.value.includes('_'))caret();else try{i.select()}catch(e){}}));
+ i.addEventListener('blur',()=>{const m=i.value.match(/^([2-9]0|100)\/__$/);if(m&&!lock){u.value='percent';was=i.value=m[1]+'%';fire()}});
+ u.addEventListener('change',()=>{if(u.value==='percent'){const d=i.value.replace(/\/.*/,'').replace(/[^\d.]/g,'');if(i.value.includes('/')&&!i.value.includes('_')){lock=0;was=i.value='';fire();i.focus()}else if(d){was=i.value=d+'%';fire()}}else if(/^\d+%?$/.test(i.value)){lock=0;was=i.value='';fire();i.focus()}})}
 function dataInputs(vals){const c=C();const vd=vals||{};const keep={};document.querySelectorAll('#v_data input').forEach(i=>keep[i.dataset.k]=i.value);
  const keepU={};document.querySelectorAll('#v_data select').forEach(x=>keepU[x.dataset.k]=x.value);
- const mk=(box,pre,src,srcU)=>{box.innerHTML='';tg(c).forEach(k=>{const l=document.createElement('label');l.textContent=TG[k].t;const raw=String(src(k)??'');const mm=raw.match(/^(\d+\s*\/\s*\d+)\s*([a-z ]*)$/i);const i=document.createElement('input');i.dataset.k=k;i.id=pre+k;i.inputMode='numeric';i.placeholder='__/__';i.value=mm?mm[1].replace(/\s/g,''):raw;const u=document.createElement('select');u.dataset.k=k;u.className='unit';u.setAttribute('aria-label',TG[k].t+' unit');u.style.marginTop='4px';u.innerHTML=UNITS.map(x=>`<option value="${x}">${x||'(no word)'}</option>`).join('');const su=(mm&&mm[2].trim().toLowerCase())||srcU(k);u.value=UNITS.includes(su)?su:'trials';const s=document.createElement('small');const upd=()=>{const p=pv(i.value);if(i.value&&!p){s.textContent='check this number';return}let t=p?p.pct+'%':'';if(pre==='vd_'){const pr=last(c,$('#v_date').value||'9999');const pvv=pr&&pv(pr[k]);if(pvv){const same=p&&p.pct===pvv.pct&&i.value.replace(/\s/g,'')===String(pr[k]).replace(/\s*[a-z ]+$/i,'').replace(/\s/g,'');t=!i.value?`last visit: ${pvv.txt}`:same?`${t} · same as last visit`:`${t} · changed from ${pvv.txt}`}}s.textContent=t};i.addEventListener('input',upd);upd();l.append(i,u,s);box.appendChild(l)})};
+ const mk=(box,pre,src,srcU)=>{box.innerHTML='';tg(c).forEach(k=>{const l=document.createElement('label');l.textContent=TG[k].t;const raw=String(src(k)??'');const mm=raw.match(/^(\d+\s*\/\s*\d+)\s*([a-z ]*)$/i);const i=document.createElement('input');i.dataset.k=k;i.id=pre+k;i.inputMode='numeric';i.placeholder='__/__';i.value=mm?mm[1].replace(/\s/g,''):raw;const u=document.createElement('select');u.dataset.k=k;u.className='unit';u.setAttribute('aria-label',TG[k].t+' unit');u.style.marginTop='4px';u.innerHTML=UNITS.map(x=>`<option value="${x}">${x||'(no word)'}</option>`).join('');const su=(mm&&mm[2].trim().toLowerCase())||srcU(k);u.value=/^\d+(\.\d+)?%?$/.test(raw)?'percent':su&&su!=='percent'&&UNITS.includes(su)?su:su===''?'':'trials';trialBox(i,u);const s=document.createElement('small');const upd=()=>{const p=pv(i.value);if(i.value&&!p){const q=i.value.match(/^(\d+)\/(\d+)$/);s.textContent=i.value.includes('_')?'add the total number of trials':q&&+q[1]>+q[2]?'correct is more than the total':'check this number';return}let t=p?p.pct+'%':'';if(pre==='vd_'){const pr=last(c,$('#v_date').value||'9999');const pvv=pr&&pv(pr[k]);if(pvv){const same=p&&p.pct===pvv.pct&&i.value.replace(/\s/g,'')===String(pr[k]).replace(/\s*[a-z ]+$/i,'').replace(/\s/g,'');t=!i.value?`last visit: ${pvv.txt}`:same?`${t} · same as last visit`:`${t} · changed from ${pvv.txt}`}}s.textContent=t};i.addEventListener('input',upd);u.addEventListener('change',upd);upd();l.append(i,u,s);box.appendChild(l)})};
  mk($('#p_base'),'pb_',k=>c['b'+k],k=>c['bu'+k]);mk($('#v_data'),'vd_',k=>vals?vd[k]:keep[k],k=>vals?vd['u_'+k]:keepU[k])}
 function loadProfile(){const c=C();if(!c)return;PF.forEach(f=>$('#p_'+f).value=f==='bcue'?cue(c[f]):(c[f]||''));chips('p_modes',MODES,c.modes||[]);chips('p_routines',ROUT,c.routines||[]);targetChips(tg(c));$('#prof').open=!c.code||!!c.sample;$('#orders').open=!c.pw||!c.wk||!c.cs;snapNow()}
 function readProfile(){const c=C();PF.forEach(f=>c[f]=$('#p_'+f).value.trim());c.modes=got('p_modes');c.routines=got('p_routines');const t=gotT();if(t.length)c.targets=t;document.querySelectorAll('#p_base input').forEach(i=>{const u=document.querySelector('#p_base select[data-k="'+i.dataset.k+'"]')?.value||'';c['bu'+i.dataset.k]=u;c['b'+i.dataset.k]=comb(i.value,u)})}
