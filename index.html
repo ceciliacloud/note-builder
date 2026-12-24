@@ -103,19 +103,49 @@ button.warnbtn{border:2px solid var(--acc);font-weight:700}
 .cal .k6{background:light-dark(#dbe7fb,#1f3a66);color:light-dark(#0f2d5c,#d5e4ff)}.cal .k3{background:light-dark(#d9f0e6,#17443a);color:light-dark(#0b4a38,#c4f0e0)}
 @media(max-width:520px){.cal .dy{padding:1px}.cal button{font-size:10.5px;padding:2px 1px}}
 .cal button.dn2{text-decoration:line-through;opacity:.65}
+.ty-v{--ty:#1d4ed8}.ty-s{--ty:#3f6b12}.ty-n{--ty:#a21caf}.ty-x{--ty:#5b6878}
+.tyt{display:inline-block;background:var(--ty);color:#fff;font-size:14px;font-weight:700;border-radius:6px;padding:3px 10px;white-space:nowrap}
+#stick{display:contents}
+#cbar{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:4px solid var(--ty);padding:8px max(4vw,16px)}
+#cbar .l1{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:18px}
+#cbar .l2{font-size:14px;margin-top:4px}#cbar .l2 b{color:light-dark(#a84a12,#ffb27f)}
+@media(min-width:760px){#stick{display:block;position:sticky;top:0;z-index:60}#alerts,#cbar{position:static}}
+@media(min-width:960px){#out{top:76px;max-height:calc(100vh - 88px)}}
+.tyb{display:flex;flex-wrap:wrap;gap:6px}
+.tyb button{border:2px solid var(--ty);font-weight:700}
+.tyb button.sug,.tyb button[aria-pressed=true]{background:var(--ty);color:#fff}
+#home{display:none;padding:20px max(4vw,16px) 0;max-width:1400px;margin:auto}
+body.home #form,body.home #out,body.home #delc,body.home #cbar{display:none}
+body.home:not(.hcal) #home{display:block}body.home:not(.hcal) main,body.home:not(.hcal) #allc{display:none}
+body.home.hcal main{grid-template-columns:minmax(0,1fr);max-width:900px}
+body.home.hcal #out{display:block;position:static;max-height:none}body.home.hcal .tabs{display:none}
+#home h2{margin:22px 0 10px;display:flex;align-items:center;gap:10px}#home h2:first-child{margin-top:0}
+#home h2 .tyt{font-size:17px}#home h2 small{font-weight:400;font-size:14px;color:var(--mut)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.cards button{text-align:left;min-height:76px;border:2px solid var(--ty);border-left-width:10px;border-radius:10px;padding:10px 14px}
+.cards button b{display:block;font-size:20px;line-height:1.25;overflow-wrap:anywhere}.cards button span{font-size:14px;color:var(--mut)}
+.cards button:hover{background:var(--card)}
+.setr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.setr .tx{flex:1;min-width:180px}.setr .tx b{display:block;font-size:18px}.setr .tx span{font-size:14px;color:var(--mut)}
+.chips button[hidden]{display:none}
+.chips button.mis{border:2px dashed var(--acc)}.chips button.mis::before{content:"\26A0\FE0E  "}
+.chips button.mis[aria-pressed=true]{background:#b45309;color:#fff}
+.showall{min-height:36px;margin-top:8px;padding:4px 12px;font-size:14px;border-style:dashed;color:var(--mut)}.showall[hidden]{display:none}
 </style></head><body>
 <header>
- <h1>Speech note builder <small style="font-size:14px">tablet version 6</small></h1>
+ <h1>Speech note builder <small style="font-size:14px">tablet version 7</small></h1>
  <p>Pick the client, enter today's trials, tap Copy for each PointCare field.</p>
  <div class="bar">
   <select id="who" aria-label="Client"></select>
+  <button class="ghost" id="allc" type="button">All clients</button>
   <button class="ghost" id="newc">New client</button>
   <button class="ghost" id="delc">Delete client</button>
   <button class="ghost" id="duebtn" type="button">Calendar</button>
   <span class="pill" id="st">Saved on this device</span>
  </div>
 </header>
-<div id="alerts" role="alert" aria-live="polite"></div>
+<div id="stick"><div id="alerts" role="alert" aria-live="polite"></div><div id="cbar"></div></div>
+<section id="home" aria-label="Choose a client"></section>
 <main>
 <section id="form">
  <details id="prof"><summary>Client card (fill once)</summary>
@@ -128,6 +158,8 @@ button.warnbtn{border:2px solid var(--acc);font-weight:700}
    <label>Caregiver<input id="p_cg" placeholder="mother, grandmother…"></label>
    <label>Home language<input id="p_lang" placeholder="English / Spanish"></label>
   </div>
+  <h3>Communication type</h3><input type="hidden" id="p_ctype"><div class="tyb" id="p_type"></div>
+  <p class="note">Tasks that don't fit the type are hidden. "Show all" brings them back.</p>
   <h3>How the child communicates</h3><div class="chips" id="p_modes"></div>
   <h3>Activities you use</h3><div class="chips" id="p_routines"></div>
   <div class="g" style="margin-top:10px">
@@ -309,7 +341,7 @@ const UNITS=['trials','opportunities','attempts','questions','turns',''];
 const pv=s=>{s=String(s??'').trim();if(!s)return null;const m=s.match(/^(\d+)\s*\/\s*(\d+)\s*([a-z ]*)$/i);if(m){if(!+m[2]||+m[1]>+m[2])return null;const p=Math.round(m[1]/m[2]*100);const u=m[3].trim().toLowerCase();return{pct:p,txt:`${m[1]}/${m[2]} (${p}%)${u?' '+u:''}`}}const n=parseFloat(s);return isNaN(n)||n<0||n>100?null:{pct:Math.round(n),txt:Math.round(n)+'%'}};
 let store={clients:{}},cid=null,tab='f',roll=0,db=null,uid=null,online=false,chain=Promise.resolve(),lastSecs=[],edits={};
 
-function sample(){return{id:'c'+Date.now(),sample:true,code:'Sample JR',age:'10',cg:'mother',lang:'English',modes:[DEV,'gestures'],routines:['shared reading','turn-taking game','tabletop task',CUR],int:'animal books, UNO',dx:'',probes:'',targets:['dir','core','req'],pw:'2',wk:'8',ev:'2026-10-06',cs:'2026-09-30',ce:'2026-11-28',stg:'2026-11-06',ltg:'2026-11-28',bdir:'2/10',bcore:'1/10',breq:'1/10',bacts:'6',bcue:'maximum',visits:[
+function sample(){return{id:'c'+Date.now(),sample:true,code:'Sample JR',ctype:'n',age:'10',cg:'mother',lang:'English',modes:[DEV,'gestures'],routines:['shared reading','turn-taking game','tabletop task',CUR],int:'animal books, UNO',dx:'',probes:'',targets:['dir','core','req'],pw:'2',wk:'8',ev:'2026-10-06',cs:'2026-09-30',ce:'2026-11-28',stg:'2026-11-06',ltg:'2026-11-28',bdir:'2/10',bcore:'1/10',breq:'1/10',bacts:'6',bcue:'maximum',visits:[
  {date:'2026-11-17',mood:'alert',part:'good',cue:'maximum to moderate',dir:'4/10',core:'3/10',req:'3/10',acts:['shared reading','UNO'],strats:['aided language modeling on the device','expectant time delay','first-then board'],cues:['hand-over-hand','gestural'],beh:'brief',cg:'cg',demo:'cues',teach:['aided language modeling on the device','waiting 5 seconds for a response'],next:'',note:'',missed:'',missedwhy:'',md:''}]}}
 
 function chips(id,opts,sel,lab=o=>o){const el=$('#'+id);el.innerHTML='';opts.forEach(o=>{const b=document.createElement('button');b.type='button';b.dataset.k=o;b.textContent=lab(o);b.setAttribute('aria-pressed',sel.includes(o));b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');if(id.startsWith('p_'))readProfile();gen()};el.appendChild(b)})}
@@ -319,14 +351,47 @@ const gotT=()=>[...document.querySelectorAll('#p_targets button[aria-pressed=tru
 ['p_bcue','v_cue'].forEach(i=>$('#'+i).innerHTML=LV.map(l=>`<option>${l}</option>`).join(''));
 
 const C=()=>store.clients[cid];
-const PF=['code','name','pro','age','cg','lang','int','dx','hb1','tdate','tevent','tevx','plof','probes','pw','wk','ev','cs','rd','ce','bacts','bcue'];
+const PF=['ctype','code','name','pro','age','cg','lang','int','dx','hb1','tdate','tevent','tevx','plof','probes','pw','wk','ev','cs','rd','ce','bacts','bcue'];
 const VF=['date','mood','part','cue','beh','cg','demo','next','note','missed','missedwhy','md','ntype','rehab'];
 const tg=c=>{const t=(c.targets&&c.targets.length?c.targets:DEF).filter(k=>TG[k]);return t.length?t:DEF};
 const acts=c=>[...(c.routines||[]),...(c.int||'').split(',').map(s=>s.trim()).filter(Boolean)];
 const actsT=c=>acts(c).map(AT);
 const aac=c=>(c.modes||[]).includes(DEV);
 const verb=c=>(c.modes||[]).includes(VERB);
-const tx=(c,s)=>s.replace('{dev}',aac(c)?' on the communication device':'').replace('{mode}',aac(c)?'using a single symbol on the communication device':(c.modes||[]).includes(VERB)?'using complete sentences':'using '+(list((c.modes||[]).filter(m=>m!==DEV).map(MN))||'single words'));
+const tx=(c,s)=>s.replace('{dev}',aac(c)?' on the communication device':'').replace('{mode}',aac(c)?'using a single symbol on the communication device':(c.modes||[]).includes(VERB)?'using complete sentences':'using '+(list((c.modes||[]).filter(m=>m!==DEV).map(MN))||(c.ctype==='n'?'__________':'single words')));
+/* Communication type: c.ctype is v (verbal), s (some words), n (nonverbal) or empty (not confirmed yet). */
+const TY={v:'Verbal',s:'Some words',n:'Nonverbal'},tyOf=c=>c&&TY[c.ctype]?c.ctype:'';
+const DEVICE=[DEV,'aided language modeling on the device','keeping the device available all day'];
+const NOTN={target:['ret','comp','inf','summ','sentf','expl','fig','conv','prob'],item:[VERB,'short phrases','single words','grade-level reading passage','conversation','story map or graphic organizer','sentence starters','using a story map for retelling']};
+function misfit(c,kind,k){const t=tyOf(c);if(!t)return false;if(t==='n')return NOTN[kind].includes(k);if(kind==='target')return false;return DEVICE.includes(k)&&(t==='v'||(k!==DEV&&!aac(c)))}
+function suggest(c){const m=c.modes||[];return m.includes(VERB)?'v':m.includes('short phrases')||m.includes('single words')?'s':m.length?'n':''}
+const FIT=['p_modes','p_routines','p_targets','v_acts','v_strats','v_teach'];let openAll=new Set(),fitCid=null;
+function applyFit(){const c=C();if(!c)return;if(fitCid!==cid){fitCid=cid;openAll=new Set()}
+ FIT.forEach(id=>{const box=$('#'+id),kind=id==='p_targets'?'target':'item',on=openAll.has(id);let n=0;
+  box.querySelectorAll('button[data-k]').forEach(b=>{const m=misfit(c,kind,b.dataset.k),p=b.getAttribute('aria-pressed')==='true';b.classList.toggle('mis',m);b.title=m?"Doesn't fit a "+TY[c.ctype].toLowerCase()+' client':'';if(m&&!p)n++;b.hidden=m&&!p&&!on});
+  let s=$('#sa_'+id);if(!s){s=document.createElement('button');s.type='button';s.id='sa_'+id;s.className='showall';s.onclick=()=>{openAll.has(id)?openAll.delete(id):openAll.add(id);applyFit()};box.after(s)}
+  s.hidden=!n;s.textContent=on?"Hide what doesn't fit":'Show all ('+n+' hidden)'});
+ const o=$('#p_tevent option[value=dev]');o.disabled=c.ctype==='v'&&$('#p_tevent').value!=='dev';
+ const t=$('#p_type');typeBtns(t,c,k=>{$('#p_ctype').value=k;readProfile();gen()},true)}
+function typeBtns(box,c,fn,press){box.innerHTML='';const g=suggest(c);Object.keys(TY).forEach(k=>{const b=document.createElement('button');b.type='button';b.className='ty-'+k+(!press&&g===k?' sug':'');b.textContent=TY[k];if(press)b.setAttribute('aria-pressed',c.ctype===k);else b.setAttribute('aria-label',TY[k]+' for '+nameOf(c)+(g===k?' (suggested)':''));b.onclick=()=>fn(k);box.appendChild(b)})}
+function setType(c,k){if(c.id===cid){if(!c.code){$('#p_ctype').value=k;readProfile();gen();return}if(cardDirty()){toast('Save or revert your client card changes first');return}}
+ c.ctype=k;save(c);if(c.id===cid){$('#p_ctype').value=k;snapNow()}renderWho();gen();toast(nameOf(c)+' set to '+TY[k])}
+function misList(c){return [...got('p_modes'),...got('p_routines'),...got('v_acts'),...got('v_strats'),...got('v_teach')].filter((k,i,a)=>a.indexOf(k)===i&&misfit(c,'item',k)).concat(gotT().filter(k=>misfit(c,'target',k)).map(k=>TG[k].t))}
+function renderBar(){const b=$('#cbar'),c=C();b.innerHTML='';if(!c)return;const t=tyOf(c),mk=(g,cl,x)=>{const e=document.createElement(g);if(cl)e.className=cl;if(x!=null)e.textContent=x;return e};b.className='ty-'+(t||'x');
+ const l=mk('div','l1');l.appendChild(mk('b','',c.code||c.name?titleOf(c):'New client'));
+ if(t)l.appendChild(mk('span','tyt',TY[t]));else{const g=suggest(c);l.appendChild(mk('span','note','Communication type? '+(g?'Suggested from the card: '+TY[g]+'.':'')));const y=mk('div','tyb');typeBtns(y,c,k=>setType(c,k));l.appendChild(y)}
+ b.appendChild(l);const m=t?misList(c):[];if(m.length){const p=mk('div','l2');p.append(mk('b','',"Doesn't fit "+TY[t].toLowerCase()+': '),m.join(', ')+'. Tap it to turn it off, or keep it if it is right.');b.appendChild(p)}}
+const titleOf=c=>{const n=(c.name||'').trim(),k=(c.code||'').trim();return n&&k&&n.toLowerCase()!==k.toLowerCase()?k+' · '+n:k||n||'New client'};
+const byCode=(a,b)=>(a.code||'').localeCompare(b.code||'');
+function renderHome(){const h=$('#home'),mk=(g,cl,x)=>{const e=document.createElement(g);if(cl)e.className=cl;if(x!=null)e.textContent=x;return e};h.innerHTML='';const all=Object.values(store.clients).sort(byCode),un=all.filter(c=>!tyOf(c));
+ const lastV=c=>{const p=last(c,'9999-12-31');return p?'Last visit '+fmt(p.date):'No visits saved yet'};
+ if(un.length){h.append(mk('h2','','Confirm communication type ('+un.length+')'),mk('p','note','One time per client. The filled button is a suggestion based on the client card. Tap the right one.'));
+  un.forEach(c=>{const d=mk('div','setr'),x=mk('div','tx');x.append(mk('b','',titleOf(c)),mk('span','',(c.modes||[]).length?'Card says: '+c.modes.join(', '):'The card does not say how this child communicates'));const y=mk('div','tyb');typeBtns(y,c,k=>setType(c,k));const o=mk('button','','Open');o.type='button';o.setAttribute('aria-label','Open '+titleOf(c));o.onclick=()=>openClient(c.id);d.append(x,y,o);h.appendChild(d)})}
+ Object.keys(TY).forEach(k=>{const L=all.filter(c=>c.ctype===k);if(!L.length)return;const t=mk('h2','ty-'+k);t.append(mk('span','tyt',TY[k]),mk('small','',L.length+(L.length>1?' clients':' client')));const g=mk('div','cards ty-'+k);L.forEach(c=>{const b=mk('button');b.type='button';b.append(mk('b','',titleOf(c)),mk('span','',lastV(c)));b.onclick=()=>openClient(c.id);g.appendChild(b)});h.append(t,g)});
+ const w=mk('div','row');w.style.margin='28px 0 40px';[['Download backup file','dlb'],['Restore from file','rf'],['Paste backup text','rs']].forEach(([x,id])=>{const b=mk('button','',x);b.type='button';b.onclick=()=>$('#'+id).click();w.appendChild(b)});h.appendChild(w)}
+function setTab(t){tab=t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===t))}
+function openClient(id){if(!C()&&tab==='c')setTab('f');cid=id;$('#who').value=id;loadProfile();newVisit();renderHist();gen();scrollTo({top:0})}
+function goHome(){const go=()=>{cid=null;setTab('f');Object.values(store.clients).forEach(c=>{if(!c.code&&!c.name&&!(c.visits||[]).length)delete store.clients[c.id]});if(!Object.keys(store.clients).length){const s=sample();store.clients[s.id]=s}renderAll();scrollTo({top:0})};if(cardDirty()||visitDirty()){$('#who').value=cid;discardAsk(go)}else go()}
 function dataInputs(vals){const c=C();const vd=vals||{};const keep={};document.querySelectorAll('#v_data input').forEach(i=>keep[i.dataset.k]=i.value);
  const keepU={};document.querySelectorAll('#v_data select').forEach(x=>keepU[x.dataset.k]=x.value);
  const mk=(box,pre,src,srcU)=>{box.innerHTML='';tg(c).forEach(k=>{const l=document.createElement('label');l.textContent=TG[k].t;const raw=String(src(k)??'');const mm=raw.match(/^(\d+\s*\/\s*\d+)\s*([a-z ]*)$/i);const i=document.createElement('input');i.dataset.k=k;i.id=pre+k;i.inputMode='numeric';i.placeholder='__/__';i.value=mm?mm[1].replace(/\s/g,''):raw;const u=document.createElement('select');u.dataset.k=k;u.className='unit';u.setAttribute('aria-label',TG[k].t+' unit');u.style.marginTop='4px';u.innerHTML=UNITS.map(x=>`<option value="${x}">${x||'(no word)'}</option>`).join('');const su=(mm&&mm[2].trim().toLowerCase())||srcU(k);u.value=UNITS.includes(su)?su:'trials';const s=document.createElement('small');const upd=()=>{const p=pv(i.value);if(i.value&&!p){s.textContent='check this number';return}let t=p?p.pct+'%':'';if(pre==='vd_'){const pr=last(c,$('#v_date').value||'9999');const pvv=pr&&pv(pr[k]);if(pvv){const same=p&&p.pct===pvv.pct&&i.value.replace(/\s/g,'')===String(pr[k]).replace(/\s*[a-z ]+$/i,'').replace(/\s/g,'');t=!i.value?`last visit: ${pvv.txt}`:same?`${t} · same as last visit`:`${t} · changed from ${pvv.txt}`}}s.textContent=t};i.addEventListener('input',upd);upd();l.append(i,u,s);box.appendChild(l)})};
@@ -580,8 +645,8 @@ function renderCal(box){const T=today(),A=allTasks(),el=(t,c,x)=>{const e=docume
  for(let d=1;d<=new Date(y,m,0,12).getDate();d++){const iso=calM+'-'+String(d).padStart(2,'0'),e=el('div','dy'+(iso===T?' now':''));e.appendChild(el('span','',d));
   A.filter(t=>t.z===iso).forEach(t=>{const b=btn('',()=>openTask(t),nameOf(t.c)+' '+kl(t.k)+' due '+fmt(t.z)+(t.done?', done':''));b.className=(t.k==='PDST06'?'k6':'k3')+(t.done?' dn2':'');b.append(nameOf(t.c),el('br'),t.k,el('br'),'('+KN[t.k]+')');e.appendChild(b)});g.appendChild(e)}
  box.appendChild(g);box.appendChild(el('p','note','Each entry is the deadline. PDST33 (recert) uses the recert date on the client card. PDST06 (re-eval) uses the certification end. Tap one to open that client.'))}
-function gen(){try{renderAlerts()}catch(e){}try{renderDue()}catch(e){}const box=$('#notes');try{genInner()}catch(err){console.error(err);box.innerHTML='';const d=document.createElement('div');d.className='sec';d.innerHTML='<div class="hd"><b>This note could not be built</b></div><p></p>';d.querySelector('p').textContent='Something in this client\'s card or visit could not be read ('+(err&&err.message||err)+'). Check the dates on the client card and the visit date, then try again.';box.appendChild(d);lastSecs=[]}}
-function genInner(){const c=C(),box=$('#notes');if(!c){box.innerHTML='';return}autoPrev();const v=readVisit();R=rng(c.id+v.date+roll);
+function gen(){const none=!C();document.body.classList.toggle('home',none);document.body.classList.toggle('hcal',none&&tab==='c');if(none)renderHome();else{applyFit();renderBar()}try{renderAlerts()}catch(e){}try{renderDue()}catch(e){}const box=$('#notes');try{genInner()}catch(err){console.error(err);box.innerHTML='';const d=document.createElement('div');d.className='sec';d.innerHTML='<div class="hd"><b>This note could not be built</b></div><p></p>';d.querySelector('p').textContent='Something in this client\'s card or visit could not be read ('+(err&&err.message||err)+'). Check the dates on the client card and the visit date, then try again.';box.appendChild(d);lastSecs=[]}}
+function genInner(){const c=C(),box=$('#notes');if(!c){box.innerHTML='';lastSecs=[];$('#simbar').innerHTML='';if(tab==='c'){$('.acts').style.display='none';renderCal(box)}return}autoPrev();const v=readVisit();R=rng(c.id+v.date+roll);
  const p=last(c,v.date);$('#prevbox').textContent=p?`Last visit ${fmt(p.date)}: ${tg(c).map(k=>`${TG[k].t} ${pv(p[k])?.txt||'—'}`).join(' · ')} · ${cue(p.cue)} cues. Notes use the evaluation as baseline.`:'No visits saved yet. Baseline comes from the evaluation numbers on the client card.';
  $('#dupe').textContent=c.visits.some(x=>x.date===v.date)?'A visit is already saved for this date. Saving will replace it.':'';
  $('.acts').style.display=tab==='c'?'none':'';if(tab==='c'){lastSecs=[];$('#simbar').innerHTML='';renderCal(box);return}
@@ -610,20 +675,23 @@ const clean=t=>tidy(t).replace(/:[ \t]*\n\s*/g,': ').replace(/\s+\./g,'.').repla
 function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copied')}catch(e){toast('Select and copy the text')}a.remove()})}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),m.length>40?5000:1600)}
 function status(m){$('#st').textContent=m}
-function renderWho(){const ids=Object.keys(store.clients).sort((a,b)=>(store.clients[a].code||'').localeCompare(store.clients[b].code||''));$('#who').innerHTML='';ids.forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=store.clients[id].code||'New client';$('#who').appendChild(o)});if(!store.clients[cid])cid=ids[0];$('#who').value=cid}
+function renderWho(){const w=$('#who');w.innerHTML='';const opt=(p,v,x)=>{const o=document.createElement('option');o.value=v;o.textContent=x;p.appendChild(o)};opt(w,'','Choose a client…');
+ const all=Object.values(store.clients).sort(byCode);[['','Type not confirmed'],...Object.entries(TY)].forEach(([k,l])=>{const L=all.filter(c=>tyOf(c)===k);if(!L.length)return;const g=document.createElement('optgroup');g.label=l;L.forEach(c=>opt(g,c.id,(c.code||'New client')+(k?' ('+l+')':'')));w.appendChild(g)});
+ if(!store.clients[cid])cid=null;w.value=cid||''}
 function renderHist(){const c=C(),tb=$('#hist'),T=tg(c);const hr=document.createElement('tr');['Date',...T.map(k=>TG[k].t),'Cues',''].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.appendChild(th)});$('#hhead').replaceChildren(hr);tb.innerHTML='';
  const ev=document.createElement('tr');[`Eval ${fmt(c.ev)}`,...T.map(k=>pv(c['b'+k])?.txt||'—'),cue(c.bcue),''].forEach((x,i)=>{const td=document.createElement('td');td.textContent=x;if(i&&i<=T.length)td.className='n';ev.appendChild(td)});
  [...(c?.visits||[])].sort((a,b)=>a.date<b.date?1:-1).forEach(v=>{const tr=document.createElement('tr');[fmt(v.date),...T.map(k=>pv(v[k])?.txt||'—'),cue(v.cue)].forEach((x,i)=>{const td=document.createElement('td');td.textContent=x;if(i&&i<=T.length)td.className='n';tr.appendChild(td)});const td=document.createElement('td');const o=document.createElement('button');o.textContent='Open';o.onclick=()=>{fillVisit(v);gen();scrollTo({top:0})};const d=document.createElement('button');d.textContent='Remove';d.onclick=()=>{if(d.dataset.k){c.visits=c.visits.filter(x=>x!==v);save(c);renderHist();gen()}else{d.dataset.k=1;d.textContent='Sure?';setTimeout(()=>{delete d.dataset.k;d.textContent='Remove'},3000)}};td.append(o,' ',d);tr.appendChild(td);tb.appendChild(tr)});tb.appendChild(ev)}
-function renderAll(){renderWho();loadProfile();newVisit();renderHist();gen()}
+function renderAll(){renderWho();if(C()){loadProfile();newVisit();renderHist()}else{edits={};vsnap=''}gen()}
 function persistLocal(){try{localStorage.setItem('snb',JSON.stringify(store))}catch(e){}}
 function save(c){persistLocal();if(!online)return;const body=JSON.parse(JSON.stringify(c));chain=chain.then(()=>db.collection('data/users/'+uid).doc(c.id).set(body)).then(()=>status('Saved to your account'),e=>status(e?.code==='quota_exceeded'?'Storage full: remove old visits':'Could not save online; kept in this browser'))}
 function drop(id){delete store.clients[id];persistLocal();if(online)chain=chain.then(()=>db.collection('data/users/'+uid).doc(id).delete()).catch(()=>{})}
 
-$('#who').onchange=e=>{const to=e.target.value;if(to===cid)return;const go=()=>{cid=to;loadProfile();newVisit();renderHist();gen()};if(cardDirty()||visitDirty()){e.target.value=cid;discardAsk(()=>{e.target.value=to;go()})}else go()};
+$('#who').onchange=e=>{const to=e.target.value;if(to===cid)return;if(!to){goHome();return}const go=()=>openClient(to);if(cardDirty()||visitDirty()){e.target.value=cid;discardAsk(()=>{e.target.value=to;go()})}else go()};
+$('#allc').onclick=goHome;
 $('#ncbtn').onclick=()=>startCert(C());
 $('#duebtn').onclick=()=>{document.querySelector('[data-t=c]').click();$('#out').scrollIntoView({block:'start'})};
 $('#revp').onclick=askRevert;$('#revo').onclick=askRevert;
-$('#newc').onclick=()=>{if(cardDirty()||visitDirty()){discardAsk(()=>$('#newc').onclick());return}const id='c'+Date.now();store.clients[id]={id,code:'',modes:[],routines:[],targets:[...DEF],bcue:'maximum',visits:[]};cid=id;renderAll();$('#prof').open=true;$('#orders').open=true;$('#p_code').focus()};
+$('#newc').onclick=()=>{if(cardDirty()||visitDirty()){discardAsk(()=>$('#newc').onclick());return}if(tab==='c')setTab('f');const id='c'+Date.now();store.clients[id]={id,code:'',ctype:'',modes:[],routines:[],targets:[...DEF],bcue:'maximum',visits:[]};cid=id;renderAll();$('#prof').open=true;$('#orders').open=true;$('#p_code').focus()};
 $('#delc').onclick=e=>{const b=e.target;if(!b.dataset.k){b.dataset.k=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.k;b.textContent='Delete client'},3000);return}drop(cid);cid=null;if(!Object.keys(store.clients).length){const s=sample();store.clients[s.id]=s}renderAll();b.textContent='Delete client';delete b.dataset.k};
 function saveProfile(msg){readProfile();const c=C();if(!c.code){toast('Add a client code on the client card');$('#prof').open=true;return}delete c.sample;save(c);snapNow();renderWho();chips('v_acts',acts(c),got('v_acts'));renderHist();gen();toast(msg)}
 $('#savep').onclick=()=>saveProfile('Client card saved');
@@ -659,7 +727,7 @@ if(!store||!store.clients)store={clients:{}};norm();
 Object.values(store.clients).forEach(c=>{if(c.sample)delete store.clients[c.id]});
 if(!Object.keys(store.clients).length){const s=sample();store.clients[s.id]=s}
 renderAll();status('Saved on this device');
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#v_date').value===autoDate&&today()!==autoDate){const wasD=visitDirty();autoDate=today();$('#v_date').value=autoDate;if(!wasD)vsnap=visitSig();$('#v_date').dispatchEvent(new Event('change'));gen()}});
+document.addEventListener('visibilitychange',()=>{if(!C()){if(document.visibilityState==='visible')gen();return}if(document.visibilityState==='visible'&&$('#v_date').value===autoDate&&today()!==autoDate){const wasD=visitDirty();autoDate=today();$('#v_date').value=autoDate;if(!wasD)vsnap=visitSig();$('#v_date').dispatchEvent(new Event('change'));gen()}});
 (async()=>{try{if(!window.claude?.use)return;db=await claude.use('db');const u=await claude.use('user');uid=u?await u.id():null;if(!db||!uid)return;
  const t=setTimeout(()=>status('Saved clients not reachable yet'),10000);const snap=await db.collection('data/users/'+uid).get();clearTimeout(t);online=true;
  if(!snap.empty){const loaded={};snap.docs.forEach(d=>{const x=d.data();if(x&&x.id)loaded[x.id]=JSON.parse(JSON.stringify(x))});store.clients=loaded;norm();persistLocal();cid=null;renderAll()}
