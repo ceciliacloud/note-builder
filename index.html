@@ -122,18 +122,22 @@ body.home.hcal #out{display:block;position:static;max-height:none}body.home.hcal
 #home h2{margin:22px 0 10px;display:flex;align-items:center;gap:10px}#home h2:first-child{margin-top:0}
 #home h2 .tyt{font-size:17px}#home h2 small{font-weight:400;font-size:14px;color:var(--mut)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
-.cards{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}
-.card{display:flex;flex-direction:column;border:2px solid var(--ty);border-left-width:10px;border-radius:10px;overflow:hidden;background:var(--chip)}
-.card button{border:0;border-radius:0;background:transparent}
-.card .open{flex:1;text-align:left;padding:10px 14px}.card .open:hover,.card .miss:hover{background:var(--card)}
-.card .open b{display:block;font-size:20px;line-height:1.25;overflow-wrap:anywhere}.card .open span{display:block;font-size:14px;color:var(--mut)}
-.card .open .tyt{display:inline-block;color:#fff;font-size:12px;padding:1px 8px;margin:4px 0}.card .open .pend{color:light-dark(#a84a12,#ffb27f);font-weight:700}
-.card .miss{border-top:1px solid var(--line);text-align:left;padding:6px 14px;font-size:14px}
-.card button:focus-visible{outline-offset:-3px}
+.cards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.sx-f{--sx:#e0559a}.sx-m{--sx:#2f7de1}.sx-x{--sx:#8a97a6}
+.card{display:flex;flex-direction:column;border:3px solid var(--sx);border-radius:14px;overflow:hidden;background:var(--chip)}
+.card .open{flex:1;border:0;border-radius:0;background:transparent;text-align:left;padding:14px 16px;display:flex;flex-direction:column;gap:6px}.card .open:hover{background:var(--card)}
+.card .open b{font-size:21px;line-height:1.25;overflow-wrap:anywhere}.card .lv{font-size:14px;color:var(--mut)}
+.card .pend{font-size:14px;color:light-dark(#a84a12,#ffb27f);font-weight:700}
+.wk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px}.wk em{font-style:normal;margin-left:4px}
+.wk i{width:26px;height:26px;border-radius:50%;border:2.5px solid light-dark(#8a97a6,#7d8b9b);display:grid;place-items:center;font:700 17px/1 system-ui,sans-serif;color:#fff}
+.wk i.ok{background:#15803d;border-color:#15803d}.wk i.no{background:#c81e1e;border-color:#c81e1e}
+.card .miss{align-self:flex-start;margin:0 16px 14px;font-size:14px;min-height:40px;padding:4px 14px}
+.card .open:focus-visible{outline-offset:-3px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:26px}.top b{display:block;font-size:22px;color:var(--navy)}.top span{font-size:16px;color:var(--mut)}
+.top button[aria-pressed=true]{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+#home h2{margin-top:32px}
 .mv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.mv .tx{flex:1;min-width:190px;font-size:14px;color:var(--mut)}.mv .tx b{display:block;font-size:15px;color:var(--ink)}.mv button{min-height:36px;padding:4px 10px;font-size:14px}
 #mbox{display:none;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:15px}#mbox button{margin-top:8px}
-#mdlg h3{margin:14px 0 6px}.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;color:var(--ink)}.ck input{width:22px;height:22px;min-height:0;margin:0;flex:none}
-#mdlg textarea{text-transform:uppercase}
 .setr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .setr .tx{flex:1;min-width:180px}.setr .tx b{display:block;font-size:18px}.setr .tx span{font-size:14px;color:var(--mut)}
 .chips button[hidden]{display:none}
@@ -146,7 +150,7 @@ body.nonarr .nar{display:none!important}
 #gbox .gr small{display:block;color:var(--mut);font-size:13px}#gbox .gr select{margin:0}
 </style></head><body class="nonarr">
 <header>
- <h1>Speech note builder <small style="font-size:14px">tablet version 12</small></h1>
+ <h1>Speech note builder <small style="font-size:14px">tablet version 13</small></h1>
  <p>Pick the client, enter today's trials, tap Copy for each PointCare field.</p>
  <div class="bar">
   <select id="who" aria-label="Client"></select>
@@ -289,12 +293,9 @@ body.nonarr .nar{display:none!important}
 </section>
 </main>
 <dialog id="dlg"><h2>Restore backup</h2><p class="note">Paste the backup text. This replaces the clients on this page.</p><textarea id="rstxt" rows="8"></textarea><div class="row"><button class="pri" id="rsok">Restore</button><button id="rsno">Cancel</button></div></dialog>
-<dialog id="mdlg"><h2 id="mtitle"></h2>
- <div id="mform"><label>Date missed<input type="date" id="m_date"></label><h3>Reason</h3><div class="chips"><button type="button" id="m_ref" aria-pressed="false">Caregiver refused</button></div>
- <label style="margin-top:8px">Or type another reason (finishes "due to...")<input id="m_why" autocomplete="off" placeholder="patient illness"></label>
- <h3>What was done (tick only what happened)</h3><label class="ck"><input type="checkbox" id="m_off">Make-up visit offered</label><label class="ck"><input type="checkbox" id="m_md">Physician notified</label><label class="ck"><input type="checkbox" id="m_sch">Scheduler notified</label>
- <p class="warn" id="m_err" role="alert"></p><div class="row"><button class="pri" type="button" id="m_save">Save missed visit</button><button type="button" id="m_no">Cancel</button></div></div>
- <div id="mnote"><p class="note">Saved. Copy this into PointCare.</p><textarea id="m_txt" rows="5" aria-label="Missed visit note"></textarea><div class="row"><button class="pri" type="button" id="m_copy">Copy</button><button type="button" id="m_done">Done</button></div></div></dialog>
+<dialog id="mdlg"><h2 id="mtitle"></h2><label>Date missed<input type="date" id="m_date"></label>
+ <label style="margin-top:12px">Reason (blank = caregiver refusal)<input id="m_why" autocomplete="off" placeholder="caregiver refusal"></label>
+ <p class="warn" id="m_err" role="alert"></p><div class="row"><button class="pri" type="button" id="m_save">Save missed visit</button><button type="button" id="m_no">Cancel</button></div></dialog>
 <dialog id="wdlg"><h2 id="wtitle"></h2><div id="wbody"></div><div class="row" id="wbtns"></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -411,16 +412,28 @@ function renderBar(){const b=$('#cbar'),c=C();b.innerHTML='';if(!c)return;const 
  b.appendChild(l);const m=t?misList(c):[];if(m.length){const p=mk('div','l2');p.append(mk('b','',"Doesn't fit "+TY[t].toLowerCase()+': '),m.join(', ')+'. Tap it to turn it off, or keep it if it is right.');b.appendChild(p)}}
 const titleOf=c=>{const n=(c.name||'').trim(),k=(c.code||'').trim();return n&&k&&n.toLowerCase()!==k.toLowerCase()?k+' · '+n:k||n||'New client'};
 const byCode=(a,b)=>(a.code||'').localeCompare(b.code||'');
+let needOnly=false;
 function renderHome(){const h=$('#home'),mk=(g,cl,x)=>{const e=document.createElement(g);if(cl)e.className=cl;if(x!=null)e.textContent=x;return e};h.innerHTML='';const all=Object.values(store.clients).sort(byCode),un=all.filter(c=>!tyOf(c));
  if(un.length){h.append(mk('h2','','Confirm communication type ('+un.length+')'),mk('p','note','One time per client. The filled button is a suggestion based on the client card. Tap the right one.'));
   un.forEach(c=>{const d=mk('div','setr'),x=mk('div','tx');x.append(mk('b','',titleOf(c)),mk('span','',(c.modes||[]).length?'Card says: '+c.modes.join(', '):'The card does not say how this child communicates'));const y=mk('div','tyb');typeBtns(y,c,k=>setType(c,k));const o=mk('button','','Open');o.type='button';o.setAttribute('aria-label','Open '+titleOf(c));o.onclick=()=>openClient(c.id);d.append(x,y,o);h.appendChild(d)})}
- const T=today(),W=wkS(T),seen=c=>{const p=last(c,addD(T,1));return p?p.date:''},G=[['No visits saved yet',[]],['Over a week ago',[]],['Last week',[]],['Earlier this week',[]],['Seen today',[]]];
- all.filter(tyOf).sort((a,b)=>seen(a)<seen(b)?-1:seen(a)>seen(b)?1:byCode(a,b)).forEach(c=>{const d=seen(c);G[!d?0:d===T?4:d>=W?3:dayDiff(d,T)<=7?2:1][1].push(c)});
- G.forEach(([name,L])=>{if(!L.length)return;const t=mk('h2');t.append(name,mk('small','',L.length+(L.length>1?' clients':' client')));const g=mk('div','cards');
-  L.forEach(c=>{const d=seen(c),n=d?dayDiff(d,T):0,x=mk('div','card ty-'+c.ctype),b=mk('button','open');b.type='button';b.append(mk('b','',titleOf(c)),mk('span','tyt',TY[c.ctype]),mk('span','',d?'Last visit '+fmt(d)+(n>0?' · '+n+(n>1?' days ago':' day ago'):' · today'):'No visits saved yet'));
-   missL(c).filter(m=>!m.made&&m.d>=W).forEach(m=>b.appendChild(mk('span','pend','Missed '+fmt(m.d)+(T<wkE(T)?' · make up by '+fmt(wkE(T)):''))));
-   b.onclick=()=>openClient(c.id);const q=mk('button','miss','Mark missed visit');q.type='button';q.setAttribute('aria-label','Mark a missed visit for '+titleOf(c));q.onclick=()=>openMiss(c);x.append(b,q);g.appendChild(x)});h.append(t,g)});
- const w=mk('div','row');w.style.margin='28px 0 40px';[['Download backup file','dlb'],['Restore from file','rf'],['Paste backup text','rs']].forEach(([x,id])=>{const b=mk('button','',x);b.type='button';b.onclick=()=>$('#'+id).click();w.appendChild(b)});h.appendChild(w)}
+ const T=today(),W=wkS(T),E=wkE(T),seen=c=>{const p=last(c,addD(T,1));return p?p.date:''},G=[['No visits saved yet',[]],['Over a week ago',[]],['Last week',[]],['Earlier this week',[]],['Seen today',[]],['Done this week',[]]];
+ const info=c=>{const pw=Math.min(parseInt(c.pw)||0,7),n=c.visits.filter(v=>v.date>=W&&v.date<=T).length,ms=missL(c).filter(m=>!m.made&&m.d>=W&&m.d<=T);return{pw,n,ms,done:pw>0&&n>=pw}};
+ const ready=all.filter(tyOf),I=new Map(ready.map(c=>[c,info(c)]));
+ ready.sort((a,b)=>seen(a)<seen(b)?-1:seen(a)>seen(b)?1:byCode(a,b)).forEach(c=>{const d=seen(c);G[I.get(c).done?5:!d?0:d===T?4:d>=W?3:dayDiff(d,T)<=7?2:1][1].push(c)});
+ const st=ready.filter(c=>seen(c)===T).length,nd=ready.filter(c=>I.get(c).pw&&!I.get(c).done).length,np=ready.filter(c=>!I.get(c).pw).length;
+ const tp=mk('div','top'),tl=mk('div');tl.append(mk('b','',new Date(T+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})),mk('span','',st+' seen today · '+(nd?nd+(nd>1?' clients still need':' client still needs')+' a visit this week':np?'no other visits left this week':'everyone is done for this week')+(np?' · '+np+' without visits per week set':'')));
+ const fb=mk('button','',needOnly?'Show all clients':'Still needs a visit');fb.type='button';fb.setAttribute('aria-pressed',needOnly);fb.onclick=()=>{needOnly=!needOnly;renderHome()};tp.append(tl,fb);h.prepend(tp);
+ G.forEach(([name,L],gi)=>{if(!L.length||(needOnly&&gi===5))return;const t=mk('h2');t.append(name,mk('small','',L.length+(L.length>1?' clients':' client')));const g=mk('div','cards');
+  L.forEach(c=>{const d=seen(c),{pw,n,ms,done}=I.get(c),x=mk('div','card sx-'+({she:'f',he:'m'}[c.pro]||'x')),b=mk('button','open');b.type='button';b.appendChild(mk('b','',titleOf(c)));
+   const k=mk('span','wk');if(pw){const ic=(cl,ch)=>{const i=mk('i',cl,ch);i.setAttribute('aria-hidden','true');k.appendChild(i)},xs=Math.min(ms.length,Math.max(pw-n,0));for(let i=0;i<Math.max(n,pw);i++)i<n?ic('ok','✓'):i<n+xs?ic('no','✕'):ic('','');k.appendChild(mk('em','',n+' of '+pw+' this week'))}else k.append(n+' this week · Add visits per week');b.appendChild(k);
+   b.appendChild(mk('span','lv',d?'Last visit '+fmt(d):'No visits saved yet'));
+   dueTasks(c).filter(q=>!q.done&&dayDiff(T,q.z)<=14).forEach(q=>b.appendChild(mk('span','pend',(q.k==='PDST33'?'Recert':'Re-eval')+(q.z<T?' overdue, was due ':q.z===T?' due today, ':' due ')+fmt(q.z))));
+   ms.forEach(m=>b.appendChild(mk('span','pend','Missed '+fmt(m.d)+(T<E?' · make up by Sat':''))));
+   const mt=missIn(c,{date:T}).length;if(mt>ms.length)b.appendChild(mk('span','lv',mt+' missed'+(perS(c,{date:T})?' this certification':' in total')));
+   b.onclick=()=>openClient(c.id);x.appendChild(b);
+   const td=(c.missed||[]).some(m=>m.d===T);if(td||(!done&&d!==T)){const q=mk('button','miss',td?'Undo missed':'Mark missed');q.type='button';q.setAttribute('aria-label',(td?'Undo missed today for ':'Mark today missed for ')+titleOf(c));q.onclick=()=>quickMiss(c);x.appendChild(q)}
+   g.appendChild(x)});h.append(t,g)});
+ const w=mk('div','row');w.style.margin='28px 0 40px';[['Download backup file','dlb'],['Restore from file','rf'],['Paste backup text','rs']].forEach(([x,id])=>{const b=mk('button','',x);b.type='button';b.onclick=()=>$('#'+id).click();w.appendChild(b);if(id==='dlb'){const bk=+lsGet(BKEY)||0;const z=mk('span','note',bk?'Last backup '+shortD(bk):'No backup downloaded yet');z.style.alignSelf='center';z.style.marginRight='16px';w.appendChild(z)}});h.appendChild(w)}
 function setTab(t){tab=t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===t))}
 function openClient(id){if(!C()&&tab==='c')setTab('f');cid=id;$('#who').value=id;loadProfile();newVisit();renderHist();gen();scrollTo({top:0})}
 function goHome(){const go=()=>{cid=null;setTab('f');Object.values(store.clients).forEach(c=>{if(!c.code&&!c.name&&!(c.visits||[]).length)delete store.clients[c.id]});if(!Object.keys(store.clients).length){const s=sample();store.clients[s.id]=s}renderAll();scrollTo({top:0})};if(cardDirty()||visitDirty()){$('#who').value=cid;discardAsk(go)}else go()}
@@ -510,28 +523,25 @@ function missLine(c,v){const n=missN(c,v),L=missIn(c,v),typed=String(v.missed||'
  const md=L.every(m=>m.md),sch=L.every(m=>m.sch);return `missed visits: ${missWhy(L)}.${md||sch?' '+list([md?'physician':'',sch?'scheduler':''])+' notified.':''}`}
 const phys=v=>v&&v.md?'dr. '+v.md.replace(/^dr\.?\s*/i,''):'the physician';
 function missNote(c,m,md){return `${fullN(c)?'patient ':''}missed speech therapy visit on ${fmt(m.d)} due to ${m.why}.${m.off&&!m.made?' make-up visit offered.':''}${m.made?` make-up visit completed on ${fmt(m.made)}.`:''}${m.md||m.sch?' '+list([m.md?md.replace(/^the /,''):'',m.sch?'scheduler':''])+' notified.':''}`}
-const missTxt=(c,m)=>clean(para(personal(c,'Missed visit',missNote(c,m,phys(last(c,'9999-12-31'))))));
-let mc=null;
+let mc=null,me=null;
 const cardBusy=c=>{if(c.id===cid&&cardDirty()){toast('Save or revert your client card changes first');return true}return false};
 function saveMiss(c,L){c.missed=L;save(c);if(c.id===cid)snapNow();gen()}
-function openMiss(c){if(cardBusy(c))return;mc=c;$('#mtitle').textContent='Missed visit: '+nameOf(c);$('#mform').style.display='';$('#mnote').style.display='none';$('#m_date').value=today();$('#m_date').max=today();$('#m_ref').setAttribute('aria-pressed','false');$('#m_why').value='';['off','md','sch'].forEach(k=>$('#m_'+k).checked=false);$('#m_err').textContent='';$('#mdlg').showModal()}
-function showNote(c,m,saved){$('#mtitle').textContent='Missed visit: '+nameOf(c);$('#mform').style.display='none';$('#mnote').style.display='';$('#mnote .note').textContent=(saved?'Saved. ':'')+'Copy this into PointCare.';$('#m_txt').value=missTxt(c,m);if(!$('#mdlg').open)$('#mdlg').showModal()}
-$('#m_ref').onclick=()=>{const b=$('#m_ref'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);if(on)$('#m_why').value=''};
-$('#m_why').addEventListener('input',()=>{if($('#m_why').value.trim())$('#m_ref').setAttribute('aria-pressed','false')});
-$('#m_no').onclick=$('#m_done').onclick=()=>$('#mdlg').close();
-$('#m_copy').onclick=()=>{const t=$('#m_txt');copyIn(clean(t.value),t)};
-function copyIn(t,el){const ok=()=>{$('#m_copy').textContent='Copied';setTimeout(()=>$('#m_copy').textContent='Copy',1600)};navigator.clipboard.writeText(t).then(ok,()=>{el.select();try{if(document.execCommand('copy'))ok()}catch(e){}})}
-$('#m_save').onclick=()=>{const c=mc,d=$('#m_date').value,w=$('#m_ref').getAttribute('aria-pressed')==='true'?REF:$('#m_why').value.trim().replace(/^due to\s+/i,'').replace(/[.\s]+$/,''),err=x=>$('#m_err').textContent=x;
- if(!isD(d)||d>today())return err('Pick the date of the missed visit. It cannot be in the future.');if(!w)return err('Pick or type a reason.');
- if(c.visits.some(v=>v.date===d))return err('A completed visit is already saved for '+fmt(d)+'. Check the date, or remove that visit first.');
- if((c.missed||[]).some(m=>m.d===d))return err(fmt(d)+' is already marked missed for this client.');
- const m={d,why:w,off:$('#m_off').checked,md:$('#m_md').checked,sch:$('#m_sch').checked,made:''};saveMiss(c,[...missL(c),m]);showNote(c,m,true)};
+function openMiss(c,m){if(cardBusy(c))return;mc=c;me=m||null;$('#mtitle').textContent=(m?'Edit missed visit: ':'Missed visit: ')+nameOf(c);$('#m_date').value=m?m.d:today();$('#m_date').max=today();$('#m_why').value=m&&m.why!==REF?m.why:'';$('#m_err').textContent='';$('#mdlg').showModal()}
+$('#m_no').onclick=()=>$('#mdlg').close();
+$('#m_save').onclick=()=>{const c=mc,d=$('#m_date').value,w=$('#m_why').value.trim().replace(/^due to\s+/i,'').replace(/[.\s]+$/,'')||REF,err=x=>$('#m_err').textContent=x;
+ if(!isD(d)||d>today())return err('Pick the date of the missed visit. It cannot be in the future.');
+ if(c.visits.some(v=>v.date===d)&&!(me&&me.d===d))return err('A completed visit is already saved for '+fmt(d)+'. Check the date, or remove that visit first.');
+ if((c.missed||[]).some(m=>m.d===d&&m!==me))return err(fmt(d)+' is already marked missed for this client.');
+ const m={...(me||{off:false,md:false,sch:false,made:''}),d,why:w};if(m.made&&(m.made===d||m.made<wkS(d)||m.made>wkE(d)))m.made='';
+ saveMiss(c,[...missL(c).filter(q=>q!==me),m]);$('#mdlg').close();toast(me?'Missed visit updated':'Marked missed for '+fmt(d))};
+/* Homepage: one tap marks today missed, with caregiver refusal as the reason. */
+function quickMiss(c){const d=today();if((c.missed||[]).some(m=>m.d===d)){saveMiss(c,missL(c).filter(m=>m.d!==d));toast('Missed mark removed for '+nameOf(c))}else{saveMiss(c,[...missL(c),{d,why:REF,off:false,md:false,sch:false,made:''}]);toast(nameOf(c)+' marked missed today')}}
 function askMade(c,m){if(cardBusy(c))return;const a=wkS(m.d),z=wkE(m.d),mx=z<today()?z:today();
  ask('Mark made up?',['Missed '+fmt(m.d)+'. The make-up has to be in the same week: Sunday '+fmt(a)+' to Saturday '+fmt(z)+'.'],[['Save make-up','pri',()=>{const d=$('#mk_d').value;if(!isD(d)||d<a||d>mx||d===m.d){toast('That date is not in the same week, so it still counts as missed. Pick a date from '+fmt(a)+' to '+fmt(mx)+'.');return}m.made=d;saveMiss(c,missL(c));toast(c.visits.some(v=>v.date===d)?'Marked made up':'Marked made up. No visit is saved for '+fmt(d)+' yet.')}],['Cancel','',null]]);
  const l=document.createElement('label');l.textContent='Make-up date';const i=document.createElement('input');i.type='date';i.id='mk_d';i.min=a;i.max=mx;const v=c.visits.find(v=>v.date>m.d&&v.date<=z);i.value=v?v.date:'';l.appendChild(i);$('#wbody').appendChild(l)}
 function renderMiss(){const b=$('#mlist'),c=C(),x=$('#mbox');b.innerHTML='';x.innerHTML='';x.style.display='none';if(!c)return;const L=missL(c).reverse(),mk=(g,cl,t)=>{const e=document.createElement(g);if(cl)e.className=cl;if(t!=null)e.textContent=t;return e},bt=(t,f)=>{const e=mk('button','',t);e.type='button';e.onclick=f;return e};
  if(!L.length)b.appendChild(mk('p','note','None marked.'));
- L.forEach(m=>{const d=mk('div','mv'),t=mk('div','tx');t.append(mk('b','',fmt(m.d)+(m.made?' · made up '+fmt(m.made):' · missed')),m.why);d.append(t,bt('Note',()=>showNote(c,m)));
+ L.forEach(m=>{const d=mk('div','mv'),t=mk('div','tx');t.append(mk('b','',fmt(m.d)+(m.made?' · made up '+fmt(m.made):' · missed')),m.why);d.append(t,bt('Edit',()=>openMiss(c,m)));
   if(m.made)d.appendChild(bt('Undo made up',()=>{if(cardBusy(c))return;m.made='';saveMiss(c,missL(c))}));else d.appendChild(bt('Made up',()=>askMade(c,m)));
   const rm=bt('Remove',()=>{if(rm.dataset.k){if(cardBusy(c))return;saveMiss(c,missL(c).filter(q=>q.d!==m.d))}else{rm.dataset.k=1;rm.textContent='Sure?';setTimeout(()=>{delete rm.dataset.k;rm.textContent='Remove'},3000)}});d.appendChild(rm);b.appendChild(d)});
  const v=readVisit();if(!isD(v.date))return;const I=missIn(c,v);$('#v_missed').placeholder=String(I.length);
@@ -665,7 +675,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const shortD=ms=>{const d=new Date(ms);return (d.getMonth()+1)+'/'+d.getDate()+'/'+String(d.getFullYear()).slice(2)};
 function backupAge(){const bk=+lsGet(BKEY)||0;let first=+lsGet(FKEY)||0;if(!first){first=Date.now();lsSet(FKEY,String(first))}const ref=bk||first;return{days:Math.floor((Date.now()-ref)/864e5),never:!bk,ref}}
-function markBackup(){lsSet(BKEY,String(Date.now()));renderAlerts();toast('Backup downloaded. The 7-day reminder has restarted.')}
+function markBackup(){lsSet(BKEY,String(Date.now()));renderAlerts();if(!C())renderHome();toast('Backup downloaded. The 7-day reminder has restarted.')}
 function cardSig(c){const o={};PF.forEach(f=>o[f]=f==='bcue'?cue(c[f]):String(c[f]||''));o.modes=[...(c.modes||[])].sort();o.routines=[...(c.routines||[])].sort();o.targets=[...tg(c)].sort();Object.keys(TG).forEach(k=>{const bv=String(c['b'+k]||'').replace(/\s+trials$/i,'');if(bv)o['b'+k]=bv});return JSON.stringify(o)}
 function snapNow(){const c=C();if(!c)return;const o={};Object.keys(c).forEach(k=>{if(k!=='visits')o[k]=c[k]});snaps[cid]={sig:cardSig(c),obj:JSON.stringify(o)}}
 function cardDirty(){const c=C(),s=snaps[cid];return !!(c&&s)&&cardSig(c)!==s.sig}
