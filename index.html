@@ -145,12 +145,16 @@ body.home.hcal #out{display:block;position:static;max-height:none}body.home.hcal
 .chips button.mis[aria-pressed=true]{background:#b45309;color:#fff}
 .showall{min-height:36px;margin-top:8px;padding:4px 12px;font-size:14px;border-style:dashed;color:var(--mut)}.showall[hidden]{display:none}
 body.nonarr .nar{display:none!important}
+#hcal{border-top:2px solid var(--line);margin-bottom:40px;scroll-margin-top:12px}#home #hcal h2{margin-top:24px}#home #hcal .mhd h2{margin:0;display:block;text-align:center}
+#obox:empty{display:none}#obox>div{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:2px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+#obox .tx{flex:1;min-width:200px}#obox .tx b{display:block;font-size:17px}#obox .need{border-color:#b45309;background:light-dark(#fff4ec,#2a1d12)}#obox .need b{color:light-dark(#a84a12,#ffb27f)}
+.card .oadd{align-self:flex-start;margin:0 16px 14px;font-size:14px;min-height:40px;padding:4px 14px;border:2px solid var(--acc);font-weight:700}
 #gbox{display:none;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}#gbox h3{margin:0 0 4px}
 #gbox .gr{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,230px);gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px;color:var(--ink)}
 #gbox .gr small{display:block;color:var(--mut);font-size:13px}#gbox .gr select{margin:0}
 </style></head><body class="nonarr">
 <header>
- <h1>Speech note builder <small style="font-size:14px">tablet version 13</small></h1>
+ <h1>Speech note builder <small style="font-size:14px">tablet version 15</small></h1>
  <p>Pick the client, enter today's trials, tap Copy for each PointCare field.</p>
  <div class="bar">
   <select id="who" aria-label="Client"></select>
@@ -287,6 +291,7 @@ body.nonarr .nar{display:none!important}
  </div>
  <div class="row acts" style="margin:0 0 14px;padding-top:12px;border-top:1px solid var(--line)"><button class="act" id="reword">Reword</button><button class="act" id="all">Copy all</button><button class="act" id="dln">Download Today's Notes</button></div>
  <div id="simbar" role="alert"></div>
+ <div id="obox"></div>
  <div id="mbox"></div>
  <div id="gbox"></div>
  <div id="notes"></div>
@@ -430,10 +435,13 @@ function renderHome(){const h=$('#home'),mk=(g,cl,x)=>{const e=document.createEl
    dueTasks(c).filter(q=>!q.done&&dayDiff(T,q.z)<=14).forEach(q=>b.appendChild(mk('span','pend',(q.k==='PDST33'?'Recert':'Re-eval')+(q.z<T?' overdue, was due ':q.z===T?' due today, ':' due ')+fmt(q.z))));
    ms.forEach(m=>b.appendChild(mk('span','pend','Missed '+fmt(m.d)+(T<E?' · make up by Sat':''))));
    const mt=missIn(c,{date:T}).length;if(mt>ms.length)b.appendChild(mk('span','lv',mt+' missed'+(perS(c,{date:T})?' this certification':' in total')));
+   const on=ordNeed(c);on.forEach(q=>b.appendChild(mk('span','pend','New order needed · '+ordName(q))));
    b.onclick=()=>openClient(c.id);x.appendChild(b);
+   on.forEach(q=>{const a=mk('button','oadd','Order added'+(on.length>1?' · '+q.slice(0,6):''));a.type='button';a.setAttribute('aria-label','Mark new order added for '+titleOf(c)+', '+ordName(q));a.onclick=()=>ordDone(c,q);x.appendChild(a)});
    const td=(c.missed||[]).some(m=>m.d===T);if(td||(!done&&d!==T)){const q=mk('button','miss',td?'Undo missed':'Mark missed');q.type='button';q.setAttribute('aria-label',(td?'Undo missed today for ':'Mark today missed for ')+titleOf(c));q.onclick=()=>quickMiss(c);x.appendChild(q)}
    g.appendChild(x)});h.append(t,g)});
- const w=mk('div','row');w.style.margin='28px 0 40px';[['Download backup file','dlb'],['Restore from file','rf'],['Paste backup text','rs']].forEach(([x,id])=>{const b=mk('button','',x);b.type='button';b.onclick=()=>$('#'+id).click();w.appendChild(b);if(id==='dlb'){const bk=+lsGet(BKEY)||0;const z=mk('span','note',bk?'Last backup '+shortD(bk):'No backup downloaded yet');z.style.alignSelf='center';z.style.marginRight='16px';w.appendChild(z)}});h.appendChild(w)}
+ const w=mk('div','row');w.style.margin='28px 0 40px';[['Download backup file','dlb'],['Restore from file','rf'],['Paste backup text','rs']].forEach(([x,id])=>{const b=mk('button','',x);b.type='button';b.onclick=()=>$('#'+id).click();w.appendChild(b);if(id==='dlb'){const bk=+lsGet(BKEY)||0;const z=mk('span','note',bk?'Last backup '+shortD(bk):'No backup downloaded yet');z.style.alignSelf='center';z.style.marginRight='16px';w.appendChild(z)}});h.appendChild(w);
+ const k=mk('section');k.id='hcal';k.setAttribute('aria-label','Calendar for all clients');h.appendChild(k);try{renderCal(k)}catch(e){console.error(e)}}
 function setTab(t){tab=t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===t))}
 function openClient(id){if(!C()&&tab==='c')setTab('f');cid=id;$('#who').value=id;loadProfile();newVisit();renderHist();gen();scrollTo({top:0})}
 function goHome(){const go=()=>{cid=null;setTab('f');Object.values(store.clients).forEach(c=>{if(!c.code&&!c.name&&!(c.visits||[]).length)delete store.clients[c.id]});if(!Object.keys(store.clients).length){const s=sample();store.clients[s.id]=s}renderAll();scrollTo({top:0})};if(cardDirty()||visitDirty()){$('#who').value=cid;discardAsk(go)}else go()}
@@ -559,6 +567,9 @@ function tmText(c,v){const b=base(c),ap=avgPair(c,b,v),g=ap?ap.n-ap.e:null;retur
 const GR=['met','partially met','not met','not tested'];let gmv={};
 function autoGoal(c,v,k){const x=pv(v[k]),y=pv(c['b'+k]);if(!x)return'not tested';if(x.pct>=80&&LV.indexOf(cue(v.cue))>=LV.indexOf('moderate'))return'met';if(!y)return'';return x.pct-y.pct>=5?'partially met':'not met'}
 const goalRes=(c,v,k)=>(v.gm||{})[k]||autoGoal(c,v,k);
+/* Functional sentence: the target that improved most since evaluation (5 points or more, no added cues). Otherwise a blank to fill in. */
+function funcLine(c,v){const b=base(c);let best=null,top=4;if(LV.indexOf(cue(v.cue))>=LV.indexOf(b.cue))tg(c).forEach(k=>{const x=pv(v[k]),y=pv(b[k]);if(x&&y&&x.pct-y.pct>top){top=x.pct-y.pct;best=k}});
+ return best?`functionally, patient is now better able to ${tx(c,TG[best].goal).replace(/ during structured tasks|, with picture choices as needed/g,'').replace(/ \([^)]*\)/g,'')}.`:'functionally, patient now __________.'}
 function goalLine(c,v){const T=tg(c),by=q=>T.filter(k=>goalRes(c,v,k)===q),part=(l,q)=>{const a=by(q);return l+': '+a.length+(a.length?' ('+list(a.map(k=>TG[k].t.toLowerCase()))+')':'')+'.'},u=by('');
  return ['goals '+part('met','met'),part('partially met','partially met'),part('not met','not met'),by('not tested').length?part('not tested','not tested'):'',u.length?'result for '+list(u.map(k=>TG[k].t.toLowerCase()))+': __________.':''].filter(Boolean).join(' ')}
 function renderGoals(c,v){const b=$('#gbox');b.innerHTML='';b.style.display=c&&tab==='r'?'block':'none';if(!c||tab!=='r')return;const h=document.createElement('h3');h.textContent='Goal results';const n=document.createElement('p');n.className='note';n.textContent='Suggested from the short-term goals: 80% with moderate cues or less. Change any that are not right.';b.append(h,n);
@@ -573,7 +584,7 @@ function reassess(c,v){const b=base(c),ap=avgPair(c,b,v),g=ap?ap.n-ap.e:null,na=
  ['Therapy Subjective · Naming accuracy: evaluation compared with today',`evaluation: ${tx(c,TG[nk].p)} in ${pv(b[nk])?inT(pv(b[nk])):'__/__'} with ${b.cue} cues.\ntoday: ${pv(v[nk])?.txt||'__/__'} with ${cue(v.cue)} cues. result: ${res(nk)}.`],
  ['Therapy Subjective · Cueing level: evaluation compared with today',`at start of care, patient required ${b.cue} cues to complete targeted tasks. today, patient required ${cue(v.cue)} cues (${list(v.cues.length?v.cues:['gestural','visual'])}) for the same tasks.`],
  ['Therapy Subjective · Updated plan',plan],
- ['Therapy Assess/Plan · Summary of functional progress',`patient ${parts(c,v,b).join('; ')||'__________'}, with ${cue(v.cue)} cues (evaluation ${b.cue}). functionally, patient now ${pick(aac(c)?['requests "help" on the device during '+pick(acts(c).length?actsT(c):['a '+CUR]),'uses the device to request during '+pick(acts(c).length?actsT(c):['daily routines'])]:['follows familiar directions during '+pick(acts(c).length?actsT(c):['daily routines'])+' with a gesture','requests during '+pick(acts(c).length?actsT(c):['daily routines'])])}.\n${goalLine(c,v)}`],
+ ['Therapy Assess/Plan · Summary of functional progress',`patient ${parts(c,v,b).join('; ')||'__________'}, with ${cue(v.cue)} cues (evaluation ${b.cue}). ${funcLine(c,v)}\n${goalLine(c,v)}`],
  ['Therapy Assess/Plan · Effectiveness of plan',`plan is ${g!=null&&g>=10?'effective':'partially effective'}, shown by ${ap&&g>0?`gains from ${Math.round(ap.e)}% to ${Math.round(ap.n)}%`:'stable performance'} with cues now at ${cue(v.cue)} (evaluation: ${b.cue}). most effective strategies: ${list(st.length?st:['modeling','expectant time delay'])}.`],
  ['Therapy Assess/Plan · Variable factors',`response is affected by ${slist([beh?`attention and regulation (noted at ${beh} visit${beh>1?'s':''})`:'attention and regulation','difficulty with transitions',mdx(c)?'':'sensory needs',hha?`caregiver availability (home health aide only at ${hha} visit${hha>1?'s':''})`:'caregiver availability and carryover',aac(c)?'access to the communication device throughout the day':''])}.`],
  ['Therapy Assess/Plan · Impact of co-morbidities',`${mdx(c)?`patient's diagnosis of ${mdx(c)} slows progress due to __________`:'autism spectrum disorder (f84.0) with speech-language delays slows progress due to reduced joint attention, limited imitation, and sensory needs'}, requiring structured tasks, visual supports, and high repetition.${odx(c)?' other diagnoses ('+odx(c)+') also affect attention and participation.':''}`],
@@ -713,6 +724,26 @@ function guard(heads,go,label){const SM=simScan();const hot=SM.hot.filter(([h])=
  if(SM.same&&SM.p){l.push('Only the numbers changed since the last visit ('+fmt(SM.p.date)+').');l.push('Activities, strategies, cues, caregiver teaching, behavior and participation are all the same.')}
  l.push('Documentation must reflect what happened on the date of service. Edit the note first, or continue only if it is accurate for today.');
  ask('Check before you '+((label||'Copy anyway').startsWith('Download')?'download':'copy'),l,[['Go back and edit','pri',null],[label||'Copy anyway','',go]])}
+/* New order reminder. c.nord = {period key: 'need' or the date it was marked added}. Keys match the due-date keys.
+   An evaluation done early in a period belongs to the end of the period before it. */
+const ORT={r:'PDST33',e:'PDST06'};
+function ordKey(c,v,t){const g=gd(c,v),d=okD(v.date)||today();return t==='r'?'PDST33|'+g.cs:'PDST06|'+(dayDiff(g.cs,d)<30?addD(g.cs,-1):g.ce)}
+const ordNeed=c=>Object.keys(c.nord||{}).filter(k=>c.nord[k]==='need').sort((a,b)=>a.slice(7)<b.slice(7)?-1:1);
+const ordName=k=>kl(k.split('|')[0]);
+/* Saves only the order mark. Unsaved client card edits stay unsaved and can still be reverted. */
+function setOrd(c,k,val){const n={...(c.nord||{})};if(val)n[k]=val;else delete n[k];c.nord=n;
+ if(c.id===cid&&cardDirty()){const o=JSON.parse(snaps[cid].obj);o.nord=n;snaps[cid].obj=JSON.stringify(o);const cl={...o,visits:c.visits};store.clients[cid]=cl;save(cl);store.clients[cid]=c}
+ else{save(c);if(c.id===cid)snapNow()}
+ if(C())renderOrd();else renderHome()}
+const ordDone=(c,k)=>{setOrd(c,k,today());toast('New order marked added for '+nameOf(c))};
+const showOrder=()=>{document.querySelector('[data-t=g]').click();$('#out').scrollIntoView({block:'start'})};
+function flagOrd(){const c=C();if(!c||!ORT[tab])return null;const k=ordKey(c,readVisit(),tab),st=(c.nord||{})[k];if(st&&st!=='need')return null;if(!st)setOrd(c,k,'need');return k}
+function askOrder(did){const c=C(),k=flagOrd();if(!k)return;
+ ask('ADD THE NEW ORDER',['The '+ordName(k)+' note for '+nameOf(c)+' is '+did+'.','Did you add the NEW ORDER in PointCare?'],[['Yes, order added','pri',()=>ordDone(c,k)],['Show order text','',showOrder],['Not yet, keep reminding me','',null]])}
+function renderOrd(){const b=$('#obox'),c=C();b.innerHTML='';if(!c||tab==='c')return;const cur=ORT[tab]?ordKey(c,readVisit(),tab):'',ks=ordNeed(c);if(cur&&!ks.includes(cur))ks.unshift(cur);
+ ks.forEach(k=>{const st=(c.nord||{})[k],done=st&&st!=='need',d=document.createElement('div'),x=document.createElement('div'),h=document.createElement('b');d.className=done?'':'need';x.className='tx';h.textContent=done?'New order added':'NEW ORDER needed';x.append(h,ordName(k)+(done?' · marked '+fmt(st):' · add it in PointCare'));d.appendChild(x);
+  const bt=(t,f)=>{const q=document.createElement('button');q.type='button';q.textContent=t;q.onclick=f;d.appendChild(q)};
+  if(done)bt('Undo',()=>setOrd(c,k,'need'));else{if(tab!=='g')bt('Show order text',showOrder);bt('Order added',()=>ordDone(c,k))}b.appendChild(d)})}
 /* Due dates. PDST33 = recert date on the card (or automatic). PDST06 = certification end. c.due records done/undone by period. */
 const KN={PDST06:'re-eval',PDST33:'recert'},kl=k=>k+' ('+KN[k]+')';
 let calM=null,calAll=false;
@@ -759,7 +790,7 @@ function renderCal(box){const T=today(),A=allTasks(),el=(t,c,x)=>{const e=docume
  for(let d=1;d<=new Date(y,m,0,12).getDate();d++){const iso=calM+'-'+String(d).padStart(2,'0'),e=el('div','dy'+(iso===T?' now':''));e.appendChild(el('span','',d));
   A.filter(t=>t.z===iso).forEach(t=>{const b=btn('',()=>openTask(t),nameOf(t.c)+' '+kl(t.k)+' due '+fmt(t.z)+(t.done?', done':''));b.className=(t.k==='PDST06'?'k6':'k3')+(t.done?' dn2':'');b.append(nameOf(t.c),el('br'),t.k,el('br'),'('+KN[t.k]+')');e.appendChild(b)});g.appendChild(e)}
  box.appendChild(g);box.appendChild(el('p','note','Each entry is the deadline. PDST33 (recert) uses the recert date on the client card. PDST06 (re-eval) uses the certification end. Tap one to open that client.'))}
-function gen(){const none=!C();document.body.classList.toggle('home',none);document.body.classList.toggle('hcal',none&&tab==='c');if(none)renderHome();else{applyFit();renderBar();try{renderMiss()}catch(e){console.error(e)}}try{renderAlerts()}catch(e){}try{renderDue()}catch(e){}const box=$('#notes');try{renderGoals(C(),C()&&readVisit())}catch(e){console.error(e)}try{genInner()}catch(err){console.error(err);box.innerHTML='';const d=document.createElement('div');d.className='sec';d.innerHTML='<div class="hd"><b>This note could not be built</b></div><p></p>';d.querySelector('p').textContent='Something in this client\'s card or visit could not be read ('+(err&&err.message||err)+'). Check the dates on the client card and the visit date, then try again.';box.appendChild(d);lastSecs=[]}}
+function gen(){const none=!C();document.body.classList.toggle('home',none);document.body.classList.toggle('hcal',none&&tab==='c');if(none)renderHome();else{applyFit();renderBar();try{renderMiss()}catch(e){console.error(e)}}try{renderOrd()}catch(e){console.error(e)}try{renderAlerts()}catch(e){}try{renderDue()}catch(e){}const box=$('#notes');try{renderGoals(C(),C()&&readVisit())}catch(e){console.error(e)}try{genInner()}catch(err){console.error(err);box.innerHTML='';const d=document.createElement('div');d.className='sec';d.innerHTML='<div class="hd"><b>This note could not be built</b></div><p></p>';d.querySelector('p').textContent='Something in this client\'s card or visit could not be read ('+(err&&err.message||err)+'). Check the dates on the client card and the visit date, then try again.';box.appendChild(d);lastSecs=[]}}
 function genInner(){const c=C(),box=$('#notes');if(!c){box.innerHTML='';lastSecs=[];$('#simbar').innerHTML='';if(tab==='c'){$('.acts').style.display='none';renderCal(box)}return}autoPrev();const v=readVisit();R=rng(c.id+v.date+roll);
  const p=last(c,v.date);$('#prevbox').textContent=p?`Last visit ${fmt(p.date)}: ${tg(c).map(k=>`${TG[k].t} ${pv(p[k])?.txt||'—'}`).join(' · ')} · ${cue(p.cue)} cues. Notes use the evaluation as baseline.`:'No visits saved yet. Baseline comes from the evaluation numbers on the client card.';
  $('#dupe').textContent=c.visits.some(x=>x.date===v.date)?'A visit is already saved for this date. Saving will replace it.':'';
@@ -771,7 +802,7 @@ function genInner(){const c=C(),box=$('#notes');if(!c){box.innerHTML='';lastSecs
   const fit=()=>{ta.style.height='auto';ta.style.height=(ta.scrollHeight+4)+'px'};
   const mark=()=>{const e=edits[key]!=null;tg2.textContent=e?'Edited':'';rs.hidden=!e;const n=(ta.value.match(/_{2,}|X{6,}/g)||[]).length;const sm=+d.dataset.sim||0;blk.textContent=[n?`${n} blank${n>1?'s':''} to fill in`:'',sm?`Very similar to last visit (${sm}%)`:''].filter(Boolean).join(' · ')};
   ta.addEventListener('input',()=>{edits[key]=ta.value;const i=lastSecs.findIndex(x=>x[0]===h);if(i>-1)lastSecs[i]=[h,ta.value,true];mark();fit();renderSim(simScan())});
-  rs.onclick=()=>{delete edits[key];gen()};d.querySelector('.cp').onclick=()=>guard([h],()=>copy(clean(ta.value)));box.appendChild(d);fit();mark()});renderSim(SM)}
+  rs.onclick=()=>{delete edits[key];gen()};d.querySelector('.cp').onclick=()=>guard([h],()=>{copy(clean(ta.value));flagOrd()});box.appendChild(d);fit();mark()});renderSim(SM)}
 const PRO={he:['he','his','him'],she:['she','her','her'],they:['they','their','them']};
 const REL=/^(mother|father|mom|dad|grandmother|grandfather|grandma|grandpa|aunt|uncle|sister|brother|foster mother|foster father|stepmother|stepfather|guardian)$/i;
 /* First name in running text; full name once in the sections listed in FULLSEC and in the narrative's CLIENT NAME line. */
@@ -787,13 +818,13 @@ function personal(c,h,t){const nm=firstN(c),P=PRO[c.pro];if(!nm&&!P)return t;if(
  if(P&&c.pro==='they')t=t.replace(/\bthey ((?:(?:still|now|also|currently|often|since|then) )*)(was|has|is|does|goes|[a-z]+s)\b/g,(m,adv,v)=>'they '+adv+({was:'were',has:'have',is:'are',does:'do',goes:'go'}[v]||(/(ss|us|is)$/.test(v)?v:/ies$/.test(v)?v.slice(0,-3)+'y':/(ch|sh|x|zz|ss)es$/.test(v)?v.slice(0,-2):v.slice(0,-1))));
  if(P&&REL.test((c.cg||'').trim())){const r=new RegExp('(^|[\\s.;(])('+c.cg.trim()+')\\b','gi');let k=0;t=t.replace(r,(m,a,b,off,str)=>{const bf=str.slice(0,off+a.length).trimEnd();if(k||!bf||/[.!?:]$/.test(bf))return m;k=1;return a+P[1]+' '+b})}
  return t}
-const LBL=['remaining impairments','rehabilitation potential','next visit','focus','dynamic assessment','participation','most effective strategies','cues','result','probes'];
+const LBL=['remaining impairments','rehabilitation potential','next visit','focus','dynamic assessment','participation','most effective strategies','cues','result','probes','partially met','not met','not tested','result for [^:.]+','visits remaining','certification period'];
 const TB='\u0001';
 const para=t=>t.trim().replace(new RegExp('([.!?)]) +('+LBL.join('|')+'):','g'),'$1\u0001$2:').replace(/[ \t]*\n[ \t]*/g,'\n').replace(/\n+/g,'\n\n').replace(/\u0001/g,'\n');
 const tidy=t=>t.trim().replace(/\n(?:[ \t]*(?:--|\u2800)?[ \t]*\n)+/g,'\n\n');
 const clean=t=>tidy(t).replace(/:[ \t]*\n\s*/g,': ').replace(/\s+\./g,'.').replace(/\.\./g,'.').replace(/ {2,}/g,' ').toUpperCase();
 
-function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copied')}catch(e){toast('Select and copy the text')}a.remove()})}
+function copy(t){return navigator.clipboard.writeText(t).then(()=>{toast('Copied');return true},()=>{let ok=false;const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove();toast(ok?'Copied':'Could not copy. Select the text and copy it.');return ok})}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),m.length>40?5000:1600)}
 function status(m){$('#st').textContent=m}
 function renderWho(){const w=$('#who');w.innerHTML='';const opt=(p,v,x)=>{const o=document.createElement('option');o.value=v;o.textContent=x;p.appendChild(o)};opt(w,'','Choose a client…');
@@ -814,7 +845,7 @@ narr(lsGet('snb_narr')==='1');$('#nvbtn').onclick=()=>{const on=document.body.cl
 $('#allc').onclick=goHome;
 $('#missv').onclick=()=>{const c=C();if(!c.code){toast('Save the client card first');return}openMiss(c)};
 $('#ncbtn').onclick=()=>startCert(C());
-$('#duebtn').onclick=()=>{document.querySelector('[data-t=c]').click();$('#out').scrollIntoView({block:'start'})};
+$('#duebtn').onclick=()=>{if(!C()){$('#hcal').scrollIntoView({block:'start'});return}document.querySelector('[data-t=c]').click();$('#out').scrollIntoView({block:'start'})};
 $('#revp').onclick=askRevert;$('#revo').onclick=askRevert;
 $('#newc').onclick=()=>{if(cardDirty()||visitDirty()){discardAsk(()=>$('#newc').onclick());return}if(tab==='c')setTab('f');const id='c'+Date.now();store.clients[id]={id,code:'',ctype:'',modes:[],routines:[],targets:[...DEF],bcue:'maximum',visits:[]};cid=id;renderAll();$('#prof').open=true;$('#orders').open=true;$('#p_code').focus()};
 $('#delc').onclick=e=>{const b=e.target;if(!b.dataset.k){b.dataset.k=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.k;b.textContent='Delete client'},3000);return}drop(cid);cid=null;if(!Object.keys(store.clients).length){const s=sample();store.clients[s.id]=s}renderAll();b.textContent='Delete client';delete b.dataset.k};
@@ -825,7 +856,7 @@ $('#savev').onclick=e=>{const c=C(),v=readVisit();if(!v.date){toast('Pick a date
 ['v_safe','v_nomd'].forEach(i=>$('#'+i).onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');gen()});
 $('#clearv').onclick=()=>{newVisit();gen()};
 $('#reword').onclick=()=>{roll++;gen()};
-$('#all').onclick=()=>guard(null,()=>copy(lastSecs.map(([h,t])=>h.toUpperCase()+': '+clean(t)).join('\n\n\n')));
+$('#all').onclick=()=>guard(null,()=>copy(lastSecs.map(([h,t])=>h.toUpperCase()+': '+clean(t)).join('\n\n\n')).then(ok=>{if(ok)askOrder('copied')}));
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-selected',x===b));gen()});
 $('#form').addEventListener('input',e=>{if(e.target.closest('#prof,#orders'))readProfile();gen()});
 $('#v_date').addEventListener('change',()=>document.querySelectorAll('#v_data input').forEach(i=>i.dispatchEvent(new Event('input'))));
@@ -839,7 +870,7 @@ $('#dlb').onclick=async()=>{if(await dl(`note-builder-backup-${stamp()}.json`,JS
 $('#rf').onclick=()=>$('#rfile').click();
 function restore(s){if(!s||!s.clients)throw 0;Object.keys(store.clients).filter(id=>!s.clients[id]).forEach(drop);store=s;norm();Object.values(store.clients).forEach(save);cid=null;renderAll()}
 $('#rfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{restore(JSON.parse(t));toast('Restored from '+f.name)}).catch(()=>toast('That file is not a backup')).finally(()=>{e.target.value=''})};
-$('#dln').onclick=()=>guard(null,()=>{const c=C(),v=readVisit();dl(`notes-${(c.code||'client').replace(/[^A-Za-z0-9-]+/g,'-')}-${v.date||stamp()}.txt`,asText(`CLIENT: ${(c.code||'').toUpperCase()} · VISIT ${fmt(v.date)}`,lastSecs))},'Download anyway');
+$('#dln').onclick=()=>guard(null,async()=>{const c=C(),v=readVisit();if(await dl(`notes-${(c.code||'client').replace(/[^A-Za-z0-9-]+/g,'-')}-${v.date||stamp()}.txt`,asText(`CLIENT: ${(c.code||'').toUpperCase()} · VISIT ${fmt(v.date)}`,lastSecs)))askOrder('downloaded')},'Download anyway');
 $('#rs').onclick=()=>$('#dlg').showModal();$('#rsno').onclick=()=>$('#dlg').close();
 $('#rsok').onclick=()=>{try{restore(JSON.parse($('#rstxt').value));$('#dlg').close();toast('Restored')}catch(e){toast('That text is not a backup')}};
 
